@@ -1,0 +1,136 @@
+// Ported from CrystallEdge's z-level system (https://github.com/crystallpunk-14/crystall-edge),
+// with permission from eshhhed. CrystallEdge sublicenses it under the MIT License.
+// CarpFinder and SpaceStation-Zlevels changes (birdie412): names and namespaces, and whatever each file's comments say.
+
+using System.Numerics;
+using Robust.Shared.GameStates;
+
+namespace Content.Shared.ZL.Core;
+
+/// <summary>
+/// Allows an entity to move up and down the z-levels by gravity or jumping
+/// </summary>
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true, raiseAfterAutoHandleState: true)]
+public sealed partial class ZLZPhysicsComponent : Component
+{
+    /// <summary>
+    /// The current speed of movement between z-levels.
+    /// If greater than 0, the entity moves upward. If less than 0, the entity moves downward.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float Velocity;
+
+    /// <summary>
+    /// The current height of the entity within the current Z-level.
+    /// Takes values from 0 to 1. If the value rises above 1, the entity moves up to the next level and the value is normalized.
+    /// </summary>
+    [ViewVariables, AutoNetworkedField]
+    public float LocalPosition;
+
+    /// Optimization Caches
+    /// <summary>
+    /// Cached value of the current z-level map height
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public int CurrentZLevel;
+
+    // Physics
+
+    [DataField, AutoNetworkedField]
+    public float Bounciness = 0.3f;
+
+    [DataField, AutoNetworkedField]
+    public float GravityMultiplier = 1f;
+
+    [DataField, AutoNetworkedField]
+    public bool Fallable = true;
+
+    /// <summary>
+    /// SpaceStation-Zlevels: the body is in a railed stairwell (<see cref="ZLStairRailComponent"/>), where it has weight
+    /// whatever the gravity of its grid or map. Set by the server as the body comes over a new tile, and never saved.
+    /// </summary>
+    [ViewVariables, AutoNetworkedField]
+    public bool InStairwell;
+
+    // Visuals
+
+
+
+    /// <summary>
+    /// The original DrawDepth of the object is automatically saved here. Increases by 1 when the creature has <see cref="LocalPosition"/> > 0
+    /// </summary>
+    [DataField]
+    public int DrawDepthDefault;
+
+    /// <summary>
+    /// When the mapinit entity is created, its initial Sprite Offset value is written here in order to apply an offset based on the Z position relative to this value.
+    /// </summary>
+    [DataField]
+    public Vector2 SpriteOffsetDefault = Vector2.Zero;
+
+    /// <summary>
+    /// Client-only: true while a non-zero Z height is applied to this entity's sprite offset / draw depth.
+    /// Lets the client skip entities resting at Z = 0 instead of rewriting their sprite every frame.
+    /// </summary>
+    [ViewVariables]
+    public bool VisualZApplied;
+
+    /// <summary>
+    /// automatically rises if the current localPosition is lower than the height. Enabled by default, but for ghosts, for example, there is no point in climbing stairs
+    /// </summary>
+    [DataField]
+    public bool AutoStep = true;
+
+    #region Gravity
+
+    [DataField]
+    public bool VelocityGravity = true;
+
+    /// <summary>
+    /// If true, ZLGetZVelocityEvent is raised every physics tick so systems (e.g. flight) can adjust Velocity.
+    /// Off by default to avoid the event overhead for entities that never need custom vertical control.
+    /// Don't set it directly - call ZLSharedZLevelsSystem.RefreshVelocityRaiseEvent and answer ZLRefreshVelocityRaiseEvent.
+    /// </summary>
+    [ViewVariables, AutoNetworkedField]
+    public bool VelocityRaiseEvent;
+
+    #endregion
+
+    #region Cache
+
+    [ViewVariables]
+    public Vector2i? CachedTile;
+
+    /// <summary>
+    /// Cached value of the current distance to the ground in the current z-level. Updates on movement, tile, and gravity changes.
+    /// </summary>
+    [ViewVariables, AutoNetworkedField]
+    public float CachedGroundHeight;
+
+    /// <summary>
+    /// Cached value of whether the entity is currently on sticky ground (stairs).
+    /// </summary>
+    [ViewVariables, AutoNetworkedField]
+    public bool CachedStickyGround;
+
+    #endregion
+
+    #region Sleep
+
+    [DataField]
+    public float SleepTimer;
+
+    [DataField]
+    public float SleepThreshold = 0.3f;
+
+    [DataField]
+    public float TimeToSleep = 2f;
+
+    #endregion
+
+    /// <summary>
+    /// While true, ProcessZPhysics skips this entity entirely: no gravity, no ground sync, no BodyStatus sync.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool Disabled;
+}

@@ -1,0 +1,249 @@
+# Wooden roof slopes: the stairs' shapes as a pitched roof. They climb like the stairs (see stairs.yml). A slope
+# that takes 30 damage becomes a roof frame, and a frame that takes 20 more opens a hole onto the room below
+# (ZLOpenHoleBehavior), where there is open floor under it. The mechanism is CrystallEdge's and CarpFinder's.
+# The slope sprites are Resources/Textures/_ZL/Structures/Roofs/wood.rsi (birdie412, CC-BY-4.0); the inner corner
+# and the frames are white placeholders until they are drawn.
+
+- type: entity
+  id: ZLRoofWoodBase
+  abstract: true
+  name: wooden roof
+  description: Wooden roofing, laid on a slope.
+  components:
+  - type: Sprite
+    sprite: _ZL/Structures/Roofs/wood.rsi
+  - type: Damageable
+    damageModifierSet: Wood
+  - type: Injurable
+    damageContainer: StructuralInorganic
+
+- type: entity
+  id: ZLRoofFrameBase
+  abstract: true
+  name: roof frame
+  description: What is left of a roof slope. When the frame gives way, the roof opens onto the room below.
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wall
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Tag
+    tags:
+    - Structure
+  - type: PlacementReplacement
+    key: walls
+  - type: Sprite
+    sprite: _ZL/Structures/Roofs/frame.rsi
+    drawdepth: FloorObjects
+  - type: Physics
+    bodyType: Static
+  # Not a ramp: only the thin wall along its top edge.
+  - type: Fixtures
+    fixtures:
+      hard:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,0.5,0.5,0.6"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        density: 1000
+        hard: true
+  - type: Damageable
+    damageModifierSet: Wood
+  - type: Injurable
+    damageContainer: StructuralInorganic
+
+- type: entity
+  parent:
+  - ZLZLevelStairsBase
+  - ZLRoofWoodBase
+  id: ZLRoofWood
+  name: wooden roof
+  description: Wooden roofing, laid on a slope.
+  components:
+  - type: Sprite
+    state: straight
+  - type: Construction
+    graph: ZLRoof
+    node: ZLRoofWood
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:ChangeConstructionNodeBehavior
+        node: ZLRoofFrame
+
+- type: entity
+  parent: ZLRoofFrameBase
+  id: ZLRoofFrame
+  name: roof frame
+  description: What is left of a roof slope. When the frame gives way, the roof opens onto the room below.
+  components:
+  - type: Sprite
+    state: straight
+  - type: Construction
+    graph: ZLRoof
+    node: ZLRoofFrame
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 20
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:ZLOpenHoleBehavior {}
+
+- type: entity
+  parent:
+  - ZLZLevelStairsCornerBase
+  - ZLRoofWoodBase
+  id: ZLRoofWoodCorner
+  name: wooden roof
+  description: Wooden roofing, laid on a slope.
+  suffix: Corner
+  components:
+  - type: Sprite
+    state: corner
+  - type: Construction
+    graph: ZLRoof
+    node: ZLRoofWoodCorner
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:ChangeConstructionNodeBehavior
+        node: ZLRoofFrameCorner
+
+- type: entity
+  parent: ZLRoofFrameBase
+  id: ZLRoofFrameCorner
+  name: roof frame
+  description: What is left of a roof slope. When the frame gives way, the roof opens onto the room below.
+  suffix: Corner
+  components:
+  - type: Sprite
+    state: corner
+  - type: Fixtures
+    fixtures:
+      hard:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "0.5,0.5,0.6,0.6"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        density: 1000
+        hard: true
+  - type: Construction
+    graph: ZLRoof
+    node: ZLRoofFrameCorner
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 20
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:ZLOpenHoleBehavior
+        behind: false
+
+- type: entity
+  parent:
+  - ZLZLevelStairsCornerInnerBase
+  - ZLRoofWoodBase
+  id: ZLRoofWoodCornerInner
+  name: wooden roof
+  description: Wooden roofing, laid on a slope.
+  suffix: Inner Corner
+  components:
+  - type: Sprite
+    state: internal_corner
+  - type: Construction
+    graph: ZLRoof
+    node: ZLRoofWoodCornerInner
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:ChangeConstructionNodeBehavior
+        node: ZLRoofFrameCornerInner
+
+- type: entity
+  parent: ZLRoofFrameCorner
+  id: ZLRoofFrameCornerInner
+  name: roof frame
+  description: What is left of a roof slope. When the frame gives way, the roof opens onto the room below.
+  suffix: Inner Corner
+  components:
+  - type: Sprite
+    state: internal_corner
+  - type: Construction
+    graph: ZLRoof
+    node: ZLRoofFrameCornerInner
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 20
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:ZLOpenHoleBehavior
+        behind: false

@@ -1,0 +1,29 @@
+{
+    "version": 1,
+    "license": "CC-BY-4.0",
+    "copyright": "Made by birdie412",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "eye_up"
+        },
+        {
+            "name": "eye_down"
+        },
+        {
+            "name": "up"
+        },
+        {
+            "name": "down"
+        },
+        {
+            "name": "flight"
+        },
+        {
+            "name": "toggle_flight_on"
+        }
+    ]
+}

@@ -17,6 +17,7 @@ public sealed partial class NavScreen : BoxContainer
 
     private EntityUid? _consoleEntity; // Entity of controlling console
     private EntityUid? _shuttleEntity;
+    private readonly Content.Client.ZL.Shuttles.ZLShuttleLevelControls _zlLevels = new(); // SpaceStation-Zlevels: level arrows, landing and speed modes
 
     public NavScreen()
     {
@@ -35,6 +36,11 @@ public sealed partial class NavScreen : BoxContainer
 
         ArrivalDockToggle.OnToggled += OnArrivalDockTogglePressed;
         ArrivalDockToggle.Pressed = NavRadar.ShowArrivalDocks;
+
+        // SpaceStation-Zlevels: the level arrows, landing and speed modes, above stock's readouts
+        RightDisplayNav.AddChild(_zlLevels);
+        _zlLevels.SetPositionFirst();
+        // SpaceStation-Zlevels end
     }
 
     public void SetShuttle(EntityUid? shuttle)
@@ -46,6 +52,7 @@ public sealed partial class NavScreen : BoxContainer
     {
         _consoleEntity = console;
         NavRadar.SetConsole(console);
+        _zlLevels.SetConsole(console); // SpaceStation-Zlevels: the level arrows, landing and speed modes
     }
 
     private void OnIFFTogglePressed(BaseButton.ButtonEventArgs args)

@@ -68,9 +68,15 @@ public sealed partial class SalvageSystem
     {
         var mapId = Comp<MapComponent>(mapUid).MapId;
 
+        // SpaceStation-Zlevels: an expedition's other levels hear the announcement too
+        var zlFilter = Filter.BroadcastMap(mapId);
+        var zlAnnounce = new Content.Server.ZL.Salvage.ZLExpeditionAnnounceEvent(zlFilter);
+        RaiseLocalEvent(mapUid, ref zlAnnounce);
+        // SpaceStation-Zlevels end
+
         // I love TComms and chat!!!
         _chat.ChatMessageToManyFiltered(
-            Filter.BroadcastMap(mapId),
+            zlFilter, // SpaceStation-Zlevels: the filter built above, in place of Filter.BroadcastMap(mapId)
             ChatChannel.Radio,
             text,
             text,

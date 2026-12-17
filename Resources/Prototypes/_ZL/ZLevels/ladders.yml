@@ -1,0 +1,60 @@
+# A wall ladder. The mechanism is CrystallEdge's (https://github.com/crystallpunk-14/crystall-edge, by eshhhed,
+# MIT). It hangs on the wall its rotation points at, north with none, and the tile straight above it on the level
+# above is left open. Walking into the wall climbs, standing still hangs on, and running slides down. Stepping
+# into the opening from above takes hold on the way down. The sprite is a white placeholder until it is drawn.
+
+- type: entity
+  id: ZLBaseLadder
+  parent: BaseWallmount
+  abstract: true
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    offset: 0, 0.6
+  - type: Physics
+    bodyType: Static
+    canCollide: true
+  # The grip zone is the wall side of the tile. In local space the wall is to the north.
+  - type: Fixtures
+    fixtures:
+      ladder:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,0.1,0.4,0.5"
+        hard: false
+        layer:
+        - SlipLayer
+  - type: ZLLadder
+
+- type: entity
+  id: ZLLadder
+  parent: ZLBaseLadder
+  name: ladder
+  description: A steel ladder fixed to the wall. Walk into the wall to climb, stand still to hang on, run to slide down.
+  components:
+  - type: Sprite
+    sprite: _ZL/Structures/ladder.rsi
+    state: ladder
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Injurable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          PartRodMetal1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Construction
+    graph: ZLLadder
+    node: ZLLadder

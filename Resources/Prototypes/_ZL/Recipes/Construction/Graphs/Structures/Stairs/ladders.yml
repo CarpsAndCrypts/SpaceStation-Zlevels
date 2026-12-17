@@ -1,0 +1,28 @@
+# A wall ladder is put up from rods and cut back down.
+
+- type: constructionGraph
+  id: ZLLadder
+  start: start
+  graph:
+    - node: start
+      edges:
+        - to: ZLLadder
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: MetalRod
+              amount: 4
+              doAfter: 3
+
+    - node: ZLLadder
+      entity: ZLLadder
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: PartRodMetal1
+              amount: 4
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Welding
+              doAfter: 2

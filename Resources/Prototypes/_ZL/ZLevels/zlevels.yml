@@ -1,0 +1,154 @@
+# The CrystallEdge z-level system's own entities. The blur and fog shaders are CrystallEdge's, under CC-BY-SA-4.0
+# (attributions.yml beside them). The icons and the dust puff are this fork's own art, under Textures/_ZL.
+
+# Each player gets one of these on every level in view, so the client is sent that level too.
+- type: entity
+  id: ZLZLevelEye
+  save: false
+  categories: [ HideSpawnMenu ]
+
+# A puff of dust where a creature lands hard.
+- type: entity
+  id: ZLDustEffect
+  name: dust
+  suffix: VFX
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    sprite: _ZL/Effects/dust.rsi
+    drawdepth: Items
+    layers:
+    - state: dust
+  - type: Physics
+    canCollide: false
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: TimedDespawn
+    lifetime: 0.5
+
+# Levels below the one in view are drawn blurred and dimmed, and under a drifting fog.
+- type: shader
+  id: ZLZBlur
+  kind: source
+  path: "/Textures/_CE/Shaders/zblur.swsl"
+
+- type: shader
+  id: ZLZFog
+  kind: source
+  path: "/Textures/_CE/Shaders/zfog.swsl"
+
+# Only so many levels below are drawn. Where more lie under the lowest one, cloud (in the sky) or mist (under ground)
+# closes the view instead.
+- type: shader
+  id: ZLZMist
+  kind: source
+  path: "/Textures/_ZL/Shaders/zmist.swsl"
+
+# Every player has this: show the level above, where its floor lets you see it.
+- type: entity
+  parent: BaseToggleAction
+  id: ZLActionToggleLookUp
+  categories: [ HideSpawnMenu ]
+  name: Look up
+  description: Lift your head and look at the level above.
+  components:
+  - type: Action
+    checkCanInteract: false
+  - type: Sprite
+    sprite: _ZL/Actions/zlevel.rsi
+    layers:
+    - state: eye_down
+      map: ["enum.ActionVisuals.Icon"]
+    - state: eye_up
+      map: ["enum.ActionVisuals.IconToggled"]
+      visible: false
+
+# Flight, for anything with ZLControllableFlight: toggle it, then go up or down a level.
+- type: entity
+  parent: BaseAction
+  id: ZLActionZFlightUp
+  categories: [ HideSpawnMenu ]
+  name: Fly up
+  description: Fly up one level.
+  components:
+  - type: Action
+    useDelay: 1.5
+  - type: Sprite
+    sprite: _ZL/Actions/zlevel.rsi
+    layers:
+    - state: up
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:ZLZFlightActionUp
+
+- type: entity
+  parent: BaseAction
+  id: ZLActionZFlightDown
+  categories: [ HideSpawnMenu ]
+  name: Fly down
+  description: Fly down one level.
+  components:
+  - type: Action
+    useDelay: 1.5
+  - type: Sprite
+    sprite: _ZL/Actions/zlevel.rsi
+    layers:
+    - state: down
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:ZLZFlightActionDown
+
+- type: entity
+  parent: BaseToggleAction
+  id: ZLActionZFlightToggle
+  categories: [ HideSpawnMenu ]
+  name: Toggle flight
+  description: Take off, or land.
+  components:
+  - type: Action
+    useDelay: 1.5
+  - type: Sprite
+    sprite: _ZL/Actions/zlevel.rsi
+    layers:
+    - state: flight
+      map: ["enum.ActionVisuals.Icon"]
+    - state: toggle_flight_on
+      map: ["enum.ActionVisuals.IconToggled"]
+      visible: false
+
+# Ghosts and admins: move between levels (ZLZLevelGhostMover on the observer).
+- type: entity
+  parent: BaseAction
+  id: ZLActionZLevelUp
+  categories: [ HideSpawnMenu ]
+  name: Move up
+  description: Move up one level.
+  components:
+  - type: Action
+    checkCanInteract: false
+  - type: Sprite
+    sprite: _ZL/Actions/zlevel.rsi
+    layers:
+    - state: up
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:ZLZLevelActionUp
+
+- type: entity
+  parent: BaseAction
+  id: ZLActionZLevelDown
+  categories: [ HideSpawnMenu ]
+  name: Move down
+  description: Move down one level.
+  components:
+  - type: Action
+    checkCanInteract: false
+  - type: Sprite
+    sprite: _ZL/Actions/zlevel.rsi
+    layers:
+    - state: down
+      map: ["enum.ActionVisuals.Icon"]
+  - type: InstantAction
+    event: !type:ZLZLevelActionDown

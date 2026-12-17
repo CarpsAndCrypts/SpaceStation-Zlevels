@@ -1,0 +1,26 @@
+# Buttons on the alerts panel, beside the temperature and pressure icons.
+
+- type: alertCategory
+  id: ZLLook
+
+# Shown when there is a level above and the player is looking at their own. Clicking it looks up.
+- type: alert
+  id: ZLLookUp
+  category: ZLLook
+  clickEvent: !type:ZLLookUpAlertEvent
+  icons:
+  - sprite: _ZL/Actions/zlevel.rsi
+    state: eye_down
+  name: zl-alert-look-up-name
+  description: zl-alert-look-up-desc
+
+# Shown while looking at the level above. Clicking it looks back down.
+- type: alert
+  id: ZLLookDown
+  category: ZLLook
+  clickEvent: !type:ZLLookUpAlertEvent
+  icons:
+  - sprite: _ZL/Actions/zlevel.rsi
+    state: eye_up
+  name: zl-alert-look-down-name
+  description: zl-alert-look-down-desc

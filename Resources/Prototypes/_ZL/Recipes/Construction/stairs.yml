@@ -1,0 +1,132 @@
+# Stairs, the stair rail and roof slopes from the construction menu. Build a staircase on the lower level, facing the
+# way it climbs, and take the floor tile above its top out on the level above.
+
+- type: construction
+  id: ZLZLevelStairsSteel
+  graph: ZLZLevelStairs
+  startNode: start
+  targetNode: ZLZLevelStairsSteel
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLZLevelStairsWhite
+  graph: ZLZLevelStairs
+  startNode: start
+  targetNode: ZLZLevelStairsWhite
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLZLevelStairsDark
+  graph: ZLZLevelStairs
+  startNode: start
+  targetNode: ZLZLevelStairsDark
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLZLevelStairsWood
+  graph: ZLZLevelStairs
+  startNode: start
+  targetNode: ZLZLevelStairsWood
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLStairOutline
+  graph: ZLStairOutline
+  startNode: start
+  targetNode: ZLStairOutline
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+
+- type: construction
+  id: ZLRoofFrame
+  graph: ZLRoof
+  startNode: start
+  targetNode: ZLRoofFrame
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLRoofFrameCorner
+  graph: ZLRoof
+  startNode: start
+  targetNode: ZLRoofFrameCorner
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLRoofFrameCornerInner
+  graph: ZLRoof
+  startNode: start
+  targetNode: ZLRoofFrameCornerInner
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLRoofWood
+  graph: ZLRoof
+  startNode: start
+  targetNode: ZLRoofWood
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLRoofWoodCorner
+  graph: ZLRoof
+  startNode: start
+  targetNode: ZLRoofWoodCorner
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
+- type: construction
+  id: ZLRoofWoodCornerInner
+  graph: ZLRoof
+  startNode: start
+  targetNode: ZLRoofWoodCornerInner
+  category: construction-category-structures
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked

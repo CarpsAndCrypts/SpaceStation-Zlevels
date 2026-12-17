@@ -3,6 +3,7 @@
   id: BaseItem
   name: "item"
   components:
+  - type: ZLZPhysics # SpaceStation-Zlevels: items fall between levels
   - type: Item
     size: Small
   - type: Animateable

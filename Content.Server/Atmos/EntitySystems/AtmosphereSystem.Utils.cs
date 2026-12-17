@@ -102,7 +102,7 @@ public partial class AtmosphereSystem
         var oldBlocked = tile.AirtightData.BlockedDirections;
 
         tile.AirtightData = tile.NoGridTile
-            ? default
+            ? ZLOpeningAirtight(uid, tile.GridIndices) // SpaceStation-Zlevels: a railed stair opening lets no air through
             : GetAirtightData(uid, grid, tile.GridIndices);
 
         if (tile.AirtightData.BlockedDirections != oldBlocked && tile.ExcitedGroup != null)

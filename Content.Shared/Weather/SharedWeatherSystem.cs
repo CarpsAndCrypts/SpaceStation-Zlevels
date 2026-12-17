@@ -19,6 +19,7 @@ public abstract partial class SharedWeatherSystem : EntitySystem
     [Dependency] private ITileDefinitionManager _tileDefManager = default!;
     [Dependency] private SharedMapSystem _mapSystem = default!;
     [Dependency] private SharedRoofSystem _roof = default!;
+    [Dependency] private Content.Shared.ZL.Roof.ZLSharedZLevelsRoofSystem _zLevelRoof = default!; // SpaceStation-Zlevels
     [Dependency] private StatusEffectsSystem _statusEffects = default!;
 
     [Dependency] private EntityQuery<BlockWeatherComponent> _blockQuery = default!;
@@ -29,14 +30,21 @@ public abstract partial class SharedWeatherSystem : EntitySystem
 
     public bool CanWeatherAffect(Entity<MapGridComponent?, RoofComponent?> ent, TileRef tileRef)
     {
-        if (tileRef.Tile.IsEmpty)
-            return true;
-
+        // SpaceStation-Zlevels: an empty tile is not always open sky. On a stack of levels a floor above can cover it,
+        // so it is checked like any other tile before it is let through.
         if (!Resolve(ent, ref ent.Comp1))
             return false;
 
         if (Resolve(ent, ref ent.Comp2, false) && _roof.IsRooved((ent, ent.Comp1, ent.Comp2), tileRef.GridIndices))
             return false;
+
+        // A floor on a level above shields this tile from weather even when it is glass, which casts no roof shadow.
+        if (_zLevelRoof.IsWeatherBlocked(ent.Owner, tileRef.GridIndices))
+            return false;
+
+        if (tileRef.Tile.IsEmpty)
+            return true;
+        // SpaceStation-Zlevels end
 
         var tileDef = (ContentTileDefinition)_tileDefManager[tileRef.Tile.TypeId];
 

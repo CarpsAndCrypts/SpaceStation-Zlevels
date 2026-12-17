@@ -21,6 +21,7 @@ public sealed partial class ParallaxOverlay : Overlay
     [Dependency] private IParallaxManager _manager = default!;
     private readonly SharedMapSystem _mapSystem;
     private readonly ParallaxSystem _parallax;
+    private readonly Content.Shared.ZL.Core.ZLSharedZLevelsSystem _zLevels; // SpaceStation-Zlevels
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowWorld;
 
@@ -30,6 +31,7 @@ public sealed partial class ParallaxOverlay : Overlay
         IoCManager.InjectDependencies(this);
         _mapSystem = _entManager.System<SharedMapSystem>();
         _parallax = _entManager.System<ParallaxSystem>();
+        _zLevels = _entManager.System<Content.Shared.ZL.Core.ZLSharedZLevelsSystem>(); // SpaceStation-Zlevels
     }
 
     protected override bool BeforeDraw(in OverlayDrawArgs args)
@@ -37,7 +39,12 @@ public sealed partial class ParallaxOverlay : Overlay
         if (args.MapId == MapId.Nullspace || _entManager.HasComponent<BiomeComponent>(_mapSystem.GetMapOrInvalid(args.MapId)))
             return false;
 
-        return true;
+        // SpaceStation-Zlevels: the backdrop is only drawn under the lowest level in view, or it would cover the levels below
+        if (args.Viewport.Eye is Content.Client.Viewport.ScalingViewport.ZEye zEye)
+            return zEye.LowestDepth == zEye.Depth;
+
+        return !_zLevels.TryMapDown(args.MapUid, out _);
+        // SpaceStation-Zlevels end
     }
 
     protected override void Draw(in OverlayDrawArgs args)

@@ -133,6 +133,25 @@ public sealed partial class ContentTileDefinition : IPrototype, IInheritingProto
     /// </summary>
     [DataField] public bool EditorHidden { get; private set; } = false;
 
+    // SpaceStation-Zlevels: z-levels
+    /// <summary>
+    /// A transparent tile shows the level below and casts no roof shadow on it. It is still floor:
+    /// only an empty tile is an opening to fall through.
+    /// </summary>
+    [DataField] public bool Transparent = false;
+
+    /// <summary>
+    /// Shields the levels below from weather. Glass is transparent and still blocks weather.
+    /// </summary>
+    [DataField] public bool BlocksWeather = true;
+
+    /// <summary>
+    /// The lip drawn under this tile where its edge borders an opening into the level below.
+    /// The texture is as high as the lip is thick, and every 32 pixels of width is a variant.
+    /// </summary>
+    [DataField] public ResPath VolumeSprite { get; private set; } = new("/Textures/_ZL/Tiles/Volume/default.png");
+    // SpaceStation-Zlevels end
+
     /// <summary>
     /// If this tile is reclaimed, what materials would come out of it?
     /// </summary>

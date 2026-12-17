@@ -1,0 +1,248 @@
+# Stairs between two levels. The mechanism is CrystallEdge's (https://github.com/crystallpunk-14/crystall-edge, by
+# eshhhed, MIT): a ramp with ZLZLevelHighGround that a mob walks up and down. The prototypes are written for
+# vanilla materials, and the sprites are Resources/Textures/_ZL/Structures/stairs.rsi.
+#
+# Mapping: the stairs stand on a floor tile of the lower level, and the tile straight above them on the level
+# above is left empty. With no rotation the ramp climbs north. Whoever reaches the top steps out onto the level
+# above through the empty tile, and whoever walks onto that empty tile from above comes down the ramp. The top
+# edge is a thin wall, so nobody walks off it at ground level. Only the sides of the ramp are open. The corner
+# bases turn the ramp through a quarter (the inner corner is the inside bend): the roof slopes use them.
+
+- type: entity
+  id: ZLZLevelStairsBase
+  abstract: true
+  name: stairs
+  description: Be careful, the higher you climb, the harder the fall.
+  placement:
+    mode: SnapgridCenter
+    snap:
+    - Wall
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Tag
+    tags:
+    - Structure
+  - type: PlacementReplacement
+    key: walls
+  - type: Occluder
+    polygon:
+    - "-0.5,0.25"
+    - "0.5,0.25"
+    - "0.5,0.5"
+    - "-0.5,0.5"
+  - type: Sprite
+    drawdepth: FloorObjects
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      hard:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,0.5,0.5,0.6"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        density: 1000
+        hard: true
+      slowdown:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        layer:
+        - SlipLayer
+        mask:
+        - ItemMask
+        density: 1000
+        hard: false
+  - type: ZLZLevelHighGround
+    stick: true
+    heightCurve:
+    - 1.05
+    - 1.05
+    - 0.1
+  - type: SpeedModifierContacts
+    walkSpeedModifier: 0.3
+    sprintSpeedModifier: 0.3
+
+- type: entity
+  parent: ZLZLevelStairsBase
+  id: ZLZLevelStairsCornerBase
+  abstract: true
+  components:
+  - type: Occluder
+    enabled: false
+  - type: ZLZLevelHighGround
+    corner: true
+    heightCurve:
+    - 1.05
+    - 1.05
+    - 0.5
+    - 0.1
+  - type: Fixtures
+    fixtures:
+      hard:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "0.5,0.5,0.6,0.6"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        density: 1000
+        hard: true
+      slowdown:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.4"
+        layer:
+        - SlipLayer
+        mask:
+        - ItemMask
+        density: 1000
+        hard: false
+
+- type: entity
+  parent: ZLZLevelStairsCornerBase
+  id: ZLZLevelStairsCornerInnerBase
+  abstract: true
+  components:
+  - type: Occluder
+    enabled: true
+    polygon:
+    - "-0.5,-0.5"
+    - "0.5,-0.5"
+    - "0.5,0.5"
+    - "-0.5,0.5"
+
+- type: entity
+  parent: ZLZLevelStairsBase
+  id: ZLZLevelStairsSteel
+  name: steel stairs
+  components:
+  - type: Sprite
+    sprite: _ZL/Structures/stairs.rsi
+    state: stairs_steel
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Construction
+    graph: ZLZLevelStairs
+    node: ZLZLevelStairsSteel
+
+- type: entity
+  parent: ZLZLevelStairsBase
+  id: ZLZLevelStairsWhite
+  name: white stairs
+  components:
+  - type: Sprite
+    sprite: _ZL/Structures/stairs.rsi
+    state: stairs_white
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Construction
+    graph: ZLZLevelStairs
+    node: ZLZLevelStairsWhite
+
+- type: entity
+  parent: ZLZLevelStairsBase
+  id: ZLZLevelStairsDark
+  name: dark stairs
+  components:
+  - type: Sprite
+    sprite: _ZL/Structures/stairs.rsi
+    state: stairs_dark
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Construction
+    graph: ZLZLevelStairs
+    node: ZLZLevelStairsDark
+
+- type: entity
+  parent: ZLZLevelStairsBase
+  id: ZLZLevelStairsWood
+  name: wooden stairs
+  components:
+  - type: Sprite
+    sprite: _ZL/Structures/stairs.rsi
+    state: stairs_wood
+  - type: Damageable
+    damageModifierSet: Wood
+  - type: Injurable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          MaterialWoodPlank1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Construction
+    graph: ZLZLevelStairs
+    node: ZLZLevelStairsWood

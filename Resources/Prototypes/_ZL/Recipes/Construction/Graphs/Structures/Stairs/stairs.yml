@@ -1,0 +1,237 @@
+# Stairs are built in one step from sheets or planks, and taken down with a welder or a crowbar.
+
+- type: constructionGraph
+  id: ZLZLevelStairs
+  start: start
+  graph:
+    - node: start
+      edges:
+        - to: ZLZLevelStairsSteel
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: Steel
+              amount: 5
+              doAfter: 3
+        - to: ZLZLevelStairsWhite
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: Steel
+              amount: 5
+              doAfter: 3
+        - to: ZLZLevelStairsDark
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: Steel
+              amount: 5
+              doAfter: 3
+        - to: ZLZLevelStairsWood
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: WoodPlank
+              amount: 5
+              doAfter: 3
+
+    - node: ZLZLevelStairsSteel
+      entity: ZLZLevelStairsSteel
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: SheetSteel1
+              amount: 5
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Welding
+              doAfter: 4
+
+    - node: ZLZLevelStairsWhite
+      entity: ZLZLevelStairsWhite
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: SheetSteel1
+              amount: 5
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Welding
+              doAfter: 4
+
+    - node: ZLZLevelStairsDark
+      entity: ZLZLevelStairsDark
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: SheetSteel1
+              amount: 5
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Welding
+              doAfter: 4
+
+    - node: ZLZLevelStairsWood
+      entity: ZLZLevelStairsWood
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 5
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Prying
+              doAfter: 4
+
+# A stair rail is put up from rods over a stairwell and cut back down.
+
+- type: constructionGraph
+  id: ZLStairOutline
+  start: start
+  graph:
+    - node: start
+      edges:
+        - to: ZLStairOutline
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: MetalRod
+              amount: 4
+              doAfter: 3
+
+    - node: ZLStairOutline
+      entity: ZLStairOutline
+      edges:
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: PartRodMetal1
+              amount: 4
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Welding
+              doAfter: 2
+
+# A roof slope is a frame of planks with more planks laid on it. Prying takes the planks off, then the frame down.
+
+- type: constructionGraph
+  id: ZLRoof
+  start: start
+  graph:
+    - node: start
+      edges:
+        - to: ZLRoofFrame
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 3
+        - to: ZLRoofFrameCorner
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 3
+        - to: ZLRoofFrameCornerInner
+          completed:
+            - !type:SnapToGrid
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 3
+
+    - node: ZLRoofFrame
+      entity: ZLRoofFrame
+      edges:
+        - to: ZLRoofWood
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 2
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Prying
+              doAfter: 2
+
+    - node: ZLRoofWood
+      entity: ZLRoofWood
+      edges:
+        - to: ZLRoofFrame
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2
+          steps:
+            - tool: Prying
+              doAfter: 2
+
+    - node: ZLRoofFrameCorner
+      entity: ZLRoofFrameCorner
+      edges:
+        - to: ZLRoofWoodCorner
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 2
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Prying
+              doAfter: 2
+
+    - node: ZLRoofWoodCorner
+      entity: ZLRoofWoodCorner
+      edges:
+        - to: ZLRoofFrameCorner
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2
+          steps:
+            - tool: Prying
+              doAfter: 2
+
+    - node: ZLRoofFrameCornerInner
+      entity: ZLRoofFrameCornerInner
+      edges:
+        - to: ZLRoofWoodCornerInner
+          steps:
+            - material: WoodPlank
+              amount: 2
+              doAfter: 2
+        - to: start
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2
+            - !type:DeleteEntity {}
+          steps:
+            - tool: Prying
+              doAfter: 2
+
+    - node: ZLRoofWoodCornerInner
+      entity: ZLRoofWoodCornerInner
+      edges:
+        - to: ZLRoofFrameCornerInner
+          completed:
+            - !type:SpawnPrototype
+              prototype: MaterialWoodPlank1
+              amount: 2
+          steps:
+            - tool: Prying
+              doAfter: 2

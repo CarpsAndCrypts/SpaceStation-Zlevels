@@ -16,7 +16,7 @@
 - type: gameMap
   id: Dev
   mapName: Dev
-  mapPath: /Maps/Test/dev_map.yml
+  mapPath: /Maps/_ZL/Dev/dev_ground.yml # SpaceStation-Zlevels: stock's Dev map as the ground of five levels, was /Maps/Test/dev_map.yml
   minPlayers: 0
   stations:
     Dev:
@@ -24,6 +24,15 @@
       components:
         - type: StationNameSetup
           mapNameTemplate: "Dev"
+        # SpaceStation-Zlevels: two levels below the Dev map and two above. Written by .agents/port-scripts/make_dev_levels.py
+        - type: ZLStationZLevels
+          mapsBelow:
+          - /Maps/_ZL/Dev/dev_basement2.yml
+          - /Maps/_ZL/Dev/dev_basement1.yml
+          mapsAbove:
+          - /Maps/_ZL/Dev/dev_upper1.yml
+          - /Maps/_ZL/Dev/dev_upper2.yml
+        # SpaceStation-Zlevels end
         - type: StationJobs
           availableJobs:
             Captain: [ -1, -1 ]
