@@ -122,9 +122,24 @@ public abstract partial class ZLSharedZLevelsSystem
         RequestCacheMovement(ent, groundChanged: true);
     }
 
+    /// <summary>
+    /// SpaceStation-Zlevels: works out the ground under a body again where it stands. For when what counts as ground changed
+    /// though the body did not move: it came into a stairwell, or left one.
+    /// </summary>
+    [PublicAPI]
+    public void RecacheGround(Entity<ZLZPhysicsComponent> entity)
+    {
+        RequestCacheMovement(entity);
+        RefreshBody(entity);
+    }
+
     [SubscribeLocalEvent]
     private void OnGravityChanged(ref GravityChangedEvent args)
     {
+        // The server decides, and sends the ground and the gravity it finds. A client may not have the level below.
+        if (_net.IsClient)
+            return;
+
         var changed = args.ChangedGridIndex;
         var changedIsMap = _mapQuery.HasComp(changed);
         if (!changedIsMap && !_gridQuery.HasComp(changed))
@@ -141,9 +156,9 @@ public abstract partial class ZLSharedZLevelsSystem
             if (xform.MapUid != above.Owner)
                 continue;
 
+            // A body over the changed grid, its holes included. Asking one that is not costs nothing but the asking.
             var worldPos = _transform.GetWorldPosition(uid);
-            if (!_map.TryFindGridAt(map, worldPos, out var gridUid, out _) ||
-                (!changedIsMap && gridUid != changed))
+            if (!changedIsMap && !GridCovers(changed, worldPos))
                 continue;
 
             var entity = (uid, physics);
@@ -167,9 +182,54 @@ public abstract partial class ZLSharedZLevelsSystem
             !TryMapDown((map, mapComp), out var below))
             return false;
 
-        var worldPos = _transform.GetWorldPosition(target);
-        return _map.TryFindGridAt(below, worldPos, out var gridUid, out _) &&
-               _gravity.EntityGridOrMapHaveGravity(gridUid);
+        return GravityReaches(below, _transform.GetWorldPosition(target));
+    }
+
+    /// <summary>Scratch for <see cref="GravityReaches"/>. Holds nothing between calls.</summary>
+    private List<Entity<MapGridComponent>> _gravityGrids = new();
+
+    /// <summary>
+    /// SpaceStation-Zlevels: whether vanilla gravity pulls at a point of a level. Over a floor it is that floor's grid that
+    /// says. Over no floor, a map with gravity of its own pulls everywhere, and a grid with gravity pulls through its
+    /// own holes: anywhere inside the box its tiles span. Open space with no grid round it pulls on nothing.
+    /// </summary>
+    [PublicAPI]
+    public bool GravityReaches(EntityUid map, Vector2 worldPos)
+    {
+        if (_map.TryFindGridAt(map, worldPos, out var gridUid, out _))
+            return _gravity.EntityGridOrMapHaveGravity(gridUid);
+
+        if (_gravity.EntityGridOrMapHaveGravity(map))
+            return true;
+
+        _gravityGrids.Clear();
+        var box = Box2.CenteredAround(worldPos, new Vector2(0.4f, 0.4f));
+        _map.FindGridsIntersecting(map, box, ref _gravityGrids, approx: true, includeMap: false);
+
+        var reaches = false;
+        foreach (var grid in _gravityGrids)
+        {
+            if (!GridCovers(grid.Owner, worldPos, grid.Comp) || !_gravity.EntityGridOrMapHaveGravity(grid.Owner))
+                continue;
+
+            reaches = true;
+            break;
+        }
+
+        _gravityGrids.Clear();
+        return reaches;
+    }
+
+    /// <summary>
+    /// SpaceStation-Zlevels: whether a point lies inside the box a grid's tiles span, floor there or not.
+    /// </summary>
+    private bool GridCovers(EntityUid gridUid, Vector2 worldPos, MapGridComponent? grid = null)
+    {
+        if (!_gridQuery.Resolve(gridUid, ref grid, false))
+            return false;
+
+        var local = Vector2.Transform(worldPos, _transform.GetInvWorldMatrix(gridUid));
+        return grid.LocalAABB.Contains(local);
     }
 
     /// <summary>
@@ -212,14 +272,15 @@ public abstract partial class ZLSharedZLevelsSystem
                 checkingMap = tempCheckingMap;
             }
 
-            // Find whichever grid (structure or planet) provides the floor here. A missing grid below is a closed
-            // boundary for automatic falls, rather than a gap to skip through to a deeper level.
+            // Find whichever grid (structure or planet) provides the floor here. With no floor on the level below,
+            // the body falls on only where gravity reaches that spot: a hole in a deck under a hole in a deck, or
+            // the air over a planet. Open space, and a hole in a weightless grid, hold it at the level above.
             if (!_map.TryFindGridAt(checkingMap, worldPos, out var gridUid, out var grid))
             {
-                if (floor != 0)
-                    return -(floor - 1);
+                if (floor == 0)
+                    continue;
 
-                continue;
+                return GravityReaches(checkingMap, worldPos) ? -floor : -(floor - 1);
             }
 
             var gridTile = _map.WorldToTile(gridUid, grid, worldPos);

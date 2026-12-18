@@ -17,8 +17,9 @@ namespace Content.Shared.ZL.Core;
 /// above that grid. Every body is asked when it spawns or comes over a new tile, which is the only time a loose
 /// crate is asked: it has no <see cref="GravityAffectedComponent"/> and goes by its grid or map.
 /// <para>
-/// A railed stairwell is the exception (<see cref="ZLStairRailComponent"/>): a body in one has weight whatever the
-/// gravity round it, or nobody could walk down a stair on a station with its gravity off. The server works out
+/// A stairwell is the exception: a stair, the opening over it, and the reach of a stair rail
+/// (<see cref="ZLStairRailComponent"/>). A body in one has weight whatever the gravity round it, or nobody could
+/// walk down a stair on a station with its gravity off. The server works out
 /// whether a body is in one as it comes over a new tile, and keeps the answer in
 /// <see cref="ZLZPhysicsComponent.InStairwell"/>, which clients are sent.
 /// </para>
@@ -29,10 +30,12 @@ public sealed partial class ZLZGravitySystem : EntitySystem
     [Dependency] private ZLSharedZLevelsSystem _zLevels = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private EntityQuery<GravityAffectedComponent> _affectedQuery = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLZFlyerComponent> _flyerQuery = default!;
+    [Dependency] private EntityQuery<ZLZLevelHighGroundComponent> _highGroundQuery = default!;
 
     /// <summary>How far round a body rails are looked for. A rail's stairwell reaches a tile and a half from it.</summary>
     private const float RailSearchRange = 2.5f;
@@ -46,9 +49,21 @@ public sealed partial class ZLZGravitySystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnCheckGravity(Entity<ZLZPhysicsComponent> ent, ref ZLCheckGravityEvent args)
     {
-        if (IsWeightless(ent) &&
-            (HasExplicitWeightlessness(ent) || ent.Comp.CachedGroundHeight >= 0 || !_zLevels.HasGravityBelow(ent)))
+        if (!Falls(ent))
             args.Gravity = 0f;
+    }
+
+    /// <summary>
+    /// Whether vertical physics pulls this body down. One with weight is pulled. A weightless one is pulled only
+    /// over an opening that gravity on the level below reaches, and not when it is weightless by its own doing
+    /// (magboots off a floor, flight) and not by where it is.
+    /// </summary>
+    private bool Falls(Entity<ZLZPhysicsComponent> ent)
+    {
+        if (!IsWeightless(ent))
+            return true;
+
+        return !HasExplicitWeightlessness(ent) && ent.Comp.CachedGroundHeight < 0 && _zLevels.HasGravityBelow(ent);
     }
 
     private bool HasExplicitWeightlessness(Entity<ZLZPhysicsComponent> ent)
@@ -85,10 +100,10 @@ public sealed partial class ZLZGravitySystem : EntitySystem
         RefreshStairwell(ent);
 
         // A body is also asked here as it spawns: the gravity system raises its event only on a change, and a body
-        // spawned weightless has not changed. Only when the answer differs, since asking wakes the body and sends
-        // the component.
-        var falls = ent.Comp.GravityMultiplier > 0f;
-        if (falls == !IsWeightless(ent))
+        // spawned weightless has not changed. And the ground under it has just been found again, which the answer
+        // goes by: a body whose floor was taken up was asked while it still had that floor. Only when the answer
+        // differs, since asking wakes the body and sends the component.
+        if (ent.Comp.GravityMultiplier > 0f == Falls(ent))
             return;
 
         _zLevels.UpdateGravityState((ent, ent));
@@ -126,6 +141,10 @@ public sealed partial class ZLZGravitySystem : EntitySystem
         ent.Comp.InStairwell = inside;
         DirtyField(ent.Owner, ent.Comp, nameof(ZLZPhysicsComponent.InStairwell));
 
+        // A stairwell reaches ground a weightless level below would not give, so the ground is found again at once:
+        // a body that stops as it comes in would otherwise keep the ground it had.
+        _zLevels.RecacheGround(ent);
+
         // A mob or an item hears it from stock, which tells vertical physics in turn. A loose crate is asked here.
         if (_affectedQuery.HasComp(ent))
             _gravity.RefreshWeightless(ent.Owner);
@@ -134,8 +153,8 @@ public sealed partial class ZLZGravitySystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether a body stands in the stairwell of a rail: on the rail's own level, or on the level below it, which
-    /// is the stair and the tile before its foot.
+    /// Whether a body stands in a stairwell: on a stair, over the opening above one, or in the reach of a stair
+    /// rail, which is the rail's own level and the level below it (the stair and the tile before its foot).
     /// </summary>
     public bool InStairwell(EntityUid uid, EntityUid? ignore = null)
     {
@@ -147,7 +166,36 @@ public sealed partial class ZLZGravitySystem : EntitySystem
         if (RailAt(xform.MapID, pos, ignore))
             return true;
 
-        return _zLevels.TryMapUp(map, out var above) && RailAt(Transform(above).MapID, pos, ignore);
+        // A stair is a way down that is taken on purpose, with a rail or without one.
+        if (StairAt(map, pos))
+            return true;
+
+        if (_zLevels.TryMapUp(map, out var above) && RailAt(Transform(above).MapID, pos, ignore))
+            return true;
+
+        // Over the opening above a stair: no floor here, and the stair straight below.
+        return _zLevels.TryMapDown(map, out var below) &&
+               !_map.TryFindGridAt(map, pos, out _, out _) &&
+               StairAt(below, pos);
+    }
+
+    /// <summary>
+    /// Whether a stair stands at that point of a level: high ground that holds a walker to its slope, which a roof
+    /// slope does not.
+    /// </summary>
+    private bool StairAt(EntityUid map, Vector2 worldPos)
+    {
+        if (!_map.TryFindGridAt(map, worldPos, out var gridUid, out var grid))
+            return false;
+
+        var anchored = _map.GetAnchoredEntities(gridUid, grid, _map.WorldToTile(gridUid, grid, worldPos));
+        while (anchored.MoveNext(out var uid))
+        {
+            if (_highGroundQuery.TryComp(uid, out var highGround) && highGround.Stick)
+                return true;
+        }
+
+        return false;
     }
 
     private bool RailAt(MapId mapId, Vector2 worldPos, EntityUid? ignore)

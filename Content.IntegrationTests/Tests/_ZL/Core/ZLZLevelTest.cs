@@ -53,7 +53,8 @@ public sealed class ZLZLevelTest : GameTest
 
     /// <summary>
     /// A level with a square of floor <paramref name="half"/> tiles each way from the middle, or none at all for open
-    /// air. Its grid has gravity unless <paramref name="gravity"/> is false: a weightless body does not fall.
+    /// air: a deck that is all hole but its two far corners, so its grid still spans the square and its gravity reaches
+    /// through. Its grid has gravity unless <paramref name="gravity"/> is false: a weightless body does not fall.
     /// </summary>
     private MapId Level(bool floor = true, int half = 4, bool gravity = true)
     {
@@ -70,8 +71,8 @@ public sealed class ZLZLevelTest : GameTest
         {
             for (var y = -half; y <= half; y++)
             {
-                // A level of open air keeps one far tile so the grid exists.
-                var open = !floor && (x, y) != (half, half);
+                // A level of open air keeps its two far corners, so the grid exists and spans the square.
+                var open = !floor && (x, y) != (half, half) && (x, y) != (-half, -half);
                 if (!open)
                     Maps.SetTile(grid.Owner, grid.Comp, new Vector2i(x, y), new Tile(plating.TileId));
             }
@@ -713,12 +714,12 @@ public sealed class ZLZLevelTest : GameTest
         });
     }
     /// <summary>
-    /// With gravity off on both levels nobody falls into a stair opening, so nobody could go down. A rail round
-    /// the opening gives whoever is in the stairwell weight: over the opening, and on the stair below it.
+    /// With gravity off on both levels nobody falls into an opening. A stair is still a way down, with a rail
+    /// or without: whoever is in the stairwell has weight, over the opening and on the stair below it.
     /// </summary>
     [TestCase(false)]
     [TestCase(true)]
-    public async Task AStairRailGivesWeightWhereThereIsNone(bool railed)
+    public async Task AStairGivesWeightWhereThereIsNone(bool railed)
     {
         MapId low = default;
         MapId high = default;
@@ -736,22 +737,30 @@ public sealed class ZLZLevelTest : GameTest
         });
 
         await Pair.RunTicksSync(15);
-        await Server.WaitPost(() => Step(hero, 0, 0, 0.3f));
+
+        // Onto the top of the stair, which is at the upper level's height, and then south down its slope.
+        for (var north = 0.3f; north >= -0.45f; north -= 0.15f)
+        {
+            var at = north;
+            await Server.WaitPost(() => Step(hero, 0, 0, at));
+            await Pair.RunTicksSync(5);
+        }
+
+        // The steps are jumps of a sixth of a tile, quicker than a body settles: it is given a second to come down.
         await Pair.RunTicksSync(30);
 
         await Server.WaitAssertion(() =>
         {
             var zPhysics = SEntMan.GetComponent<ZLZPhysicsComponent>(hero);
-            Assert.That(zPhysics.InStairwell, Is.EqualTo(railed));
-            Assert.That(SEntMan.GetComponent<GravityAffectedComponent>(hero).Weightless, Is.EqualTo(!railed));
-            Assert.That(MapOf(hero), Is.EqualTo(railed ? low : high),
-                railed ? "The rail gives weight, so the stair is gone down." : "Weightless, the hero floats over the opening.");
+            Assert.That(zPhysics.InStairwell, Is.True);
+            Assert.That(SEntMan.GetComponent<GravityAffectedComponent>(hero).Weightless, Is.False);
+            Assert.That(MapOf(hero), Is.EqualTo(low), "The stairwell gives weight, so the stair is gone down.");
+            Assert.That(zPhysics.LocalPosition, Is.EqualTo(zPhysics.CachedGroundHeight).Within(0.02f),
+                "And the slope is followed down, not floated over.");
+            Assert.That(zPhysics.LocalPosition, Is.LessThan(0.9f), "The foot of the stair is lower than its top.");
         });
 
-        if (!railed)
-            return;
-
-        // Off the stair and past the tile before its foot, the weight is gone again.
+        // Off the stair and well past its foot, the weight is gone again.
         await Server.WaitPost(() => Step(hero, 0, -3, 0f));
         await Pair.RunTicksSync(15);
 
