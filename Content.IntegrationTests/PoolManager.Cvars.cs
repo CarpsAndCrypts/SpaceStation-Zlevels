@@ -1,5 +1,6 @@
 #nullable enable
 using Content.Shared.CCVar;
+using Content.Shared.ZL;
 
 namespace Content.IntegrationTests;
 
@@ -36,5 +37,6 @@ public static partial class PoolManager
         (CCVars.InteractionRateLimitPeriod.Name, "0.1"),
         (CCVars.MovementMobPushing.Name, "false"),
         (CCVars.ResourceUploadingStoreDeletionDays.Name, "0"),
+        (ZLCVars.LedgeGrace.Name, "0"), // SpaceStation-Zlevels: a test that drops a mob in a hole means it to fall at once
     };
 }

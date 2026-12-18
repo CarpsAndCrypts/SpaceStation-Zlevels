@@ -38,6 +38,14 @@ public sealed partial class ZLCVars : CVars
         CVarDef.Create("zl.fall.knockdown_max", 6f, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>
+    /// Seconds a mob stays at floor height over an opening before it falls, so one that comes at a gap with speed
+    /// gets across. At stock speeds, 1 second carries a runner about four tiles and a walker about two. 0 turns it
+    /// off: a mob falls the moment it is over an opening.
+    /// </summary>
+    public static readonly CVarDef<float> LedgeGrace =
+        CVarDef.Create("zl.ledge_grace", 1f, CVar.SERVER | CVar.REPLICATED);
+
+    /// <summary>
     /// A sinking shuttle is drawn shrinking below its own size, with what lies under it painted over its real floor.
     /// It costs a full-screen copy each frame such a climb is in view, so a slow machine can turn it off and keep the
     /// cheaper look (shrinking from large back to its size).

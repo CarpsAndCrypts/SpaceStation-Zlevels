@@ -9,10 +9,13 @@ using Content.Shared.Gravity;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
 using Content.Shared.Stunnable;
+using Content.Shared.ZL;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Damage;
 using Content.Shared.ZL.Ghost;
 using Content.Shared.ZL.Ladder;
+using Content.Shared.ZL.Ledge;
+using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -769,6 +772,74 @@ public sealed class ZLZLevelTest : GameTest
             Assert.That(SEntMan.GetComponent<ZLZPhysicsComponent>(hero).InStairwell, Is.False);
             Assert.That(SEntMan.GetComponent<GravityAffectedComponent>(hero).Weightless, Is.True);
         });
+    }
+
+    /// <summary>
+    /// With the ledge grace on, a mob over a hole stays at floor height for that long, loses the wait as it gets
+    /// back onto floor, and falls once the wait is over. A crate gets none.
+    /// </summary>
+    [Test]
+    public async Task AMobHangsOverAHoleForTheGraceThenFalls()
+    {
+        MapId low = default;
+        MapId high = default;
+        EntityUid hero = default;
+        EntityUid crate = default;
+        var cfg = Server.ResolveDependency<IConfigurationManager>();
+        await Server.WaitPost(() =>
+        {
+            cfg.SetCVar(ZLCVars.LedgeGrace, 1f);
+            low = Level();
+            high = Level();
+            Combine(low, high);
+            Open(high, 0, 0);
+            Open(high, 2, 0);
+            hero = Hero(high, 0, 2);
+        });
+
+        try
+        {
+            await Pair.RunTicksSync(10);
+            await Server.WaitPost(() =>
+            {
+                Step(hero, 0, 0, 0f);
+                crate = SEntMan.SpawnAtPosition("CrateGenericSteel", At(high, 2, 0));
+            });
+            await Seconds(0.5f);
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(MapOf(hero), Is.EqualTo(high), "Half a second in, the mob is still over the hole.");
+                Assert.That(SEntMan.GetComponent<ZLZPhysicsComponent>(hero).LocalPosition, Is.EqualTo(0f).Within(0.01f),
+                    "And at floor height, not sinking.");
+                Assert.That(SEntMan.HasComponent<ZLLedgeGraceComponent>(hero));
+                Assert.That(MapOf(crate), Is.EqualTo(low), "A crate does not wait.");
+            });
+
+            // Back onto floor inside the wait: it is over, and the next gap gets a whole one.
+            await Server.WaitPost(() => Step(hero, 0, 2, 0f));
+            await Pair.RunTicksSync(5);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(SEntMan.HasComponent<ZLLedgeGraceComponent>(hero), Is.False);
+                Assert.That(MapOf(hero), Is.EqualTo(high));
+            });
+
+            await Server.WaitPost(() => Step(hero, 0, 0, 0f));
+            await Seconds(0.8f);
+            await Server.WaitAssertion(() => Assert.That(MapOf(hero), Is.EqualTo(high), "A whole second again."));
+
+            await Seconds(1.2f);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(MapOf(hero), Is.EqualTo(low), "The wait over, it falls.");
+                Assert.That(SEntMan.HasComponent<ZLLedgeGraceComponent>(hero), Is.False, "On the floor below the marker is gone.");
+            });
+        }
+        finally
+        {
+            await Server.WaitPost(() => cfg.SetCVar(ZLCVars.LedgeGrace, 0f));
+        }
     }
 
     /// <summary>
