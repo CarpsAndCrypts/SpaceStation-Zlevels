@@ -1,0 +1,400 @@
+{
+  "stock": "5dbc4012eee6b6bb2cb3417ab528543bd443ed61",
+  "reference": "a70d3d600f3c0c987c0b10eae7b0835f43a4c52c",
+  "engine": "97a1f89ea85ab75e9be82f040a6431d84a755ff9",
+  "hooks": [
+    {
+      "id": "core.stencil",
+      "path": "Content.Client/Light/EntitySystems/GridStencilSystem.cs",
+      "guide": "Let weather ask for empty tiles in GetTileStencil.",
+      "match": [
+        "bool ignoreEmpty = true",
+        "worldBounds, ignoreEmpty)"
+      ]
+    },
+    {
+      "id": "core.rain",
+      "path": "Content.Client/Overlays/StencilOverlay.Weather.cs",
+      "guide": "Include holes in the weather mask.",
+      "match": [
+        "ignoreEmpty: false)"
+      ]
+    },
+    {
+      "id": "core.parallax",
+      "path": "Content.Client/Parallax/ParallaxOverlay.cs",
+      "guide": "Skip transit maps and paint the backdrop on the lowest visible level only.",
+      "match": [
+        "ZLZTransitMapComponent",
+        "zEye.LowestDepth == zEye.Depth",
+        "!_zLevels.TryMapDown(args.MapUid"
+      ]
+    },
+    {
+      "id": "shuttles.nav",
+      "path": "Content.Client/Shuttles/UI/NavScreen.xaml.cs",
+      "guide": "Create one ZLShuttleLevelControls, insert it into RightDisplayNav and forward SetConsole.",
+      "match": [
+        "ZLShuttleLevelControls _zlLevels",
+        "RightDisplayNav.AddChild(_zlLevels)",
+        "_zlLevels.SetConsole(console)"
+      ]
+    },
+    {
+      "id": "core.viewport",
+      "path": "Content.Client/Viewport/ScalingViewport.cs",
+      "guide": "Render the z-level stack in the main viewport.",
+      "match": [
+        "RenderZLevels(handle, _viewport!)"
+      ]
+    },
+    {
+      "id": "tests.pool",
+      "path": "Content.IntegrationTests/PoolManager.Cvars.cs",
+      "guide": "Disable ledge grace for legacy fixtures.",
+      "match": [
+        "ZLCVars.LedgeGrace.Name"
+      ]
+    },
+    {
+      "id": "core.air",
+      "path": "Content.Server/Atmos/EntitySystems/AtmosphereSystem.Utils.cs",
+      "guide": "Seal railed openings in UpdateAirtightData.",
+      "match": [
+        "ZLOpeningAirtight(uid, tile.GridIndices)"
+      ]
+    },
+    {
+      "id": "expeditions.announce",
+      "path": "Content.Server/Salvage/SalvageSystem.Runner.cs",
+      "guide": "Raise the sky announcement event before sending the ground message with the extended filter.",
+      "match": [
+        "ZLExpeditionAnnounceEvent(zlFilter)",
+        "RaiseLocalEvent(mapUid, ref zlAnnounce)",
+        "zlFilter,"
+      ]
+    },
+    {
+      "id": "core.tiles",
+      "path": "Content.Shared/Maps/ContentTileDefinition.cs",
+      "guide": "Add the transparency, weather and edge texture fields to tiles.",
+      "match": [
+        "bool Transparent = false",
+        "bool BlocksWeather = true",
+        "ResPath VolumeSprite"
+      ]
+    },
+    {
+      "id": "core.rotation",
+      "path": "Content.Shared/Movement/Systems/SharedMoverController.Input.cs",
+      "guide": "Do not reset camera rotation when maps share a network.",
+      "match": [
+        "!IsLevelChange(oldMapId, mapId)",
+        "a.NetworkUid == b.NetworkUid"
+      ]
+    },
+    {
+      "id": "core.throw",
+      "path": "Content.Shared/Throwing/ThrownItemSystem.cs",
+      "guide": "Defer the thrown item landing until it reaches the floor.",
+      "match": [
+        "_zLevels.DistanceToGround(uid) > 0.5f"
+      ]
+    },
+    {
+      "id": "core.weather",
+      "path": "Content.Shared/Weather/SharedWeatherSystem.cs",
+      "guide": "Check the roof before empty tiles in CanWeatherAffect.",
+      "match": [
+        "_zLevelRoof.IsWeatherBlocked(ent.Owner, tileRef.GridIndices)"
+      ]
+    },
+    {
+      "id": "core.ghost",
+      "path": "Resources/Prototypes/Entities/Mobs/Player/observer.yml",
+      "guide": "Give observers height and ghost movement without gravity or automatic stepping.",
+      "match": [
+        "type: ZLZLevelGhostMover",
+        "type: ZLZPhysics",
+        "autoStep: false",
+        "velocityGravity: false"
+      ],
+      "prototype": "MobObserverBase"
+    },
+    {
+      "id": "core.basemob",
+      "path": "Resources/Prototypes/Entities/Mobs/base.yml",
+      "guide": "Enable vertical physics on BaseMob.",
+      "match": [
+        "type: ZLZPhysics"
+      ],
+      "prototype": "BaseMob"
+    },
+    {
+      "id": "core.baseitem",
+      "path": "Resources/Prototypes/Entities/Objects/base_item.yml",
+      "guide": "Enable vertical physics on BaseItem.",
+      "match": [
+        "type: ZLZPhysics"
+      ],
+      "prototype": "BaseItem"
+    },
+    {
+      "id": "core.seatbase",
+      "path": "Resources/Prototypes/Entities/Structures/Furniture/chairs.yml",
+      "guide": "Enable vertical physics on SeatBase.",
+      "match": [
+        "type: ZLZPhysics"
+      ],
+      "prototype": "SeatBase"
+    },
+    {
+      "id": "core.basestructuredynamic",
+      "path": "Resources/Prototypes/Entities/Structures/base_structure.yml",
+      "guide": "Enable vertical physics on BaseStructureDynamic.",
+      "match": [
+        "type: ZLZPhysics"
+      ],
+      "prototype": "BaseStructureDynamic"
+    },
+    {
+      "id": "demo.dev",
+      "path": "Resources/Prototypes/Maps/debug.yml",
+      "guide": "Load the five-level development station.",
+      "match": [
+        "type: ZLStationZLevels",
+        "/Maps/_ZL/Dev/dev_ground.yml"
+      ],
+      "prototype": "Dev"
+    },
+    {
+      "id": "core.lattice",
+      "path": "Resources/Prototypes/Tiles/plating.yml",
+      "guide": "Allow sight through Lattice.",
+      "match": [
+        "transparent: true"
+      ],
+      "prototype": "Lattice"
+    },
+    {
+      "id": "core.space",
+      "path": "Resources/Prototypes/Tiles/space.yml",
+      "guide": "Allow sight through Space.",
+      "match": [
+        "transparent: true"
+      ],
+      "prototype": "Space"
+    }
+  ],
+  "files": {
+    "core": [
+      "Content.Client/_ZL/Audio/ZLZLevelAudioSystem.cs",
+      "Content.Client/_ZL/Core/Overlays/ZLZLevelBlurOverlay.cs",
+      "Content.Client/_ZL/Core/Overlays/ZLZLevelFogOverlay.cs",
+      "Content.Client/_ZL/Core/Overlays/ZLZLevelMistOverlay.cs",
+      "Content.Client/_ZL/Core/ScalingViewport.ZLZLevels.cs",
+      "Content.Client/_ZL/Core/ZLClientZLevelsSystem.cs",
+      "Content.Client/_ZL/Core/ZLZHeightSmoothing.cs",
+      "Content.Client/_ZL/Core/ZLZVisualHeightComponent.cs",
+      "Content.Client/_ZL/Flight/ZLClientZFlightSystem.cs",
+      "Content.Client/_ZL/Ghost/ZLClientZLevelGhostMoverSystem.cs",
+      "Content.Client/_ZL/Roof/ZLClientZLevelsRoofSystem.cs",
+      "Content.Client/_ZL/TileVolume/ZLClientTileVolumeSystem.cs",
+      "Content.Client/_ZL/TileVolume/ZLTileVolumeCacheComponent.cs",
+      "Content.Client/_ZL/TileVolume/ZLTileVolumeOverlay.cs",
+      "Content.Server/_ZL/Atmos/AtmosphereSystem.ZL.cs",
+      "Content.Server/_ZL/Atmos/ZLSealedOpeningsComponent.cs",
+      "Content.Server/_ZL/Atmos/ZLStairRailSealSystem.cs",
+      "Content.Server/_ZL/Chat/ZLZLevelsSpeakingSystem.cs",
+      "Content.Server/_ZL/Core/Components/ZLStationZLevelsComponent.cs",
+      "Content.Server/_ZL/Core/ZLAnchoredGridComponent.cs",
+      "Content.Server/_ZL/Core/ZLAnchoredGridSystem.cs",
+      "Content.Server/_ZL/Core/ZLOpenHoleBehavior.cs",
+      "Content.Server/_ZL/Core/ZLZGridConnectorSystem.cs",
+      "Content.Server/_ZL/Core/ZLZGridSyncSystem.cs",
+      "Content.Server/_ZL/Core/ZLZLevelsSystem.GridNetworks.cs",
+      "Content.Server/_ZL/Core/ZLZLevelsSystem.Maps.cs",
+      "Content.Server/_ZL/Core/ZLZLevelsSystem.View.cs",
+      "Content.Server/_ZL/Core/ZLZLevelsSystem.cs",
+      "Content.Server/_ZL/DayCycle/ZLAddTimeCommand.cs",
+      "Content.Server/_ZL/DayCycle/ZLSetTimeCommand.cs",
+      "Content.Server/_ZL/Flight/ZLZFlightSystem.cs",
+      "Content.Server/_ZL/Ghost/ZLZLevelGhostMoverSystem.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLAddMapAboveZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLAddMapBelowZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLCombineZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLDeleteZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLGameMapMappingZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLInitializeZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLInsertMapIntoZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLMappingZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLRemoveMapFromZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLSaveZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/Commands/ZLVariantizeZNetworkCommand.cs",
+      "Content.Server/_ZL/Mapping/ZLZLevelMappingSystem.cs",
+      "Content.Server/_ZL/Mapping/ZLZLevelSettleSystem.cs",
+      "Content.Server/_ZL/Roof/ZLZLevelCastRoofComponent.cs",
+      "Content.Server/_ZL/Roof/ZLZLevelLightThroughComponent.cs",
+      "Content.Server/_ZL/Roof/ZLZLevelsRoofSystem.cs",
+      "Content.Server/_ZL/Weather/ZLStationWeatherComponent.cs",
+      "Content.Server/_ZL/Weather/ZLStationWeatherSystem.cs",
+      "Content.Server/_ZL/Weather/ZLWeatherCommand.cs",
+      "Content.Shared/_ZL/Climbing/ZLZLevelClimbingSystem.cs",
+      "Content.Shared/_ZL/Core/Components/ZLHoldsPlaceComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLStairRailComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZActiveComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZGridComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZGridConnectorComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZGridNetworkComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZLevelHighGroundComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZLevelViewerComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZMapComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZMapNetworkComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZPhysicsComponent.cs",
+      "Content.Shared/_ZL/Core/Components/ZLZTransitMapComponent.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLHoldsPlaceSystem.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.Activation.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.Constants.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.Grids.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.Maps.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.Movement.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.Update.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.View.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLSharedZLevelsSystem.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLZGravitySystem.cs",
+      "Content.Shared/_ZL/Core/Systems/ZLZPhysicsController.cs",
+      "Content.Shared/_ZL/Core/ZLFilter.cs",
+      "Content.Shared/_ZL/Core/ZLZLevelDugHolesComponent.cs",
+      "Content.Shared/_ZL/Core/ZLZLevelOpenings.cs",
+      "Content.Shared/_ZL/Damage/FallingDamage/ZLFallingDamageComponent.cs",
+      "Content.Shared/_ZL/Damage/FallingDamage/ZLFallingDamageSystem.cs",
+      "Content.Shared/_ZL/Damage/SoftSurface/ZLSoftSurfaceComponent.cs",
+      "Content.Shared/_ZL/Damage/SoftSurface/ZLSoftSurfaceSystem.cs",
+      "Content.Shared/_ZL/Damage/ZLZLevelDamageSystem.cs",
+      "Content.Shared/_ZL/DayCycle/ZLZNetworkTimeSystem.cs",
+      "Content.Shared/_ZL/Flight/Components/ZLControllableFlightComponent.cs",
+      "Content.Shared/_ZL/Flight/Components/ZLZFlyerComponent.cs",
+      "Content.Shared/_ZL/Flight/ZLSharedZFlightSystem.Controllable.cs",
+      "Content.Shared/_ZL/Flight/ZLSharedZFlightSystem.cs",
+      "Content.Shared/_ZL/Ghost/ZLSharedZLevelGhostMoverSystem.cs",
+      "Content.Shared/_ZL/Ghost/ZLZLevelGhostMoverComponent.cs",
+      "Content.Shared/_ZL/Ladder/ZLLadderClimberComponent.cs",
+      "Content.Shared/_ZL/Ladder/ZLLadderComponent.cs",
+      "Content.Shared/_ZL/Ladder/ZLLadderSystem.cs",
+      "Content.Shared/_ZL/Ledge/ZLLedgeGraceComponent.cs",
+      "Content.Shared/_ZL/Ledge/ZLLedgeGraceSystem.cs",
+      "Content.Shared/_ZL/Mapping/Prototypes/ZLZLevelMapPrototype.cs",
+      "Content.Shared/_ZL/Pulling/ZLZLevelPullingSystem.cs",
+      "Content.Shared/_ZL/Pulling/ZLZLevelPullingTransitionComponent.cs",
+      "Content.Shared/_ZL/Roof/ZLSharedZLevelsRoofSystem.cs",
+      "Content.Shared/_ZL/Roof/ZLZLevelRoofComponent.cs",
+      "Content.Shared/_ZL/Throwing/ZLZLevelProjectileSystem.cs",
+      "Content.Shared/_ZL/Throwing/ZLZLevelThrowingSystem.cs",
+      "Content.Shared/_ZL/Tiles/ZLHoleRulesSystem.cs",
+      "Content.Shared/_ZL/Tiles/ZLZLevelToolTileComponent.cs",
+      "Content.Shared/_ZL/Tiles/ZLZLevelToolTileSystem.cs",
+      "Content.Shared/_ZL/Weather/ZLWeatherSystem.cs",
+      "Content.Shared/_ZL/ZLCVars.cs",
+      "Resources/Locale/en-US/_ZL/zlevels.ftl",
+      "Resources/Prototypes/_ZL/Alerts/alerts.yml",
+      "Resources/Prototypes/_ZL/Entities/Structures/Stairs/outline.yml",
+      "Resources/Prototypes/_ZL/Entities/Structures/Stairs/roofs.yml",
+      "Resources/Prototypes/_ZL/Entities/Structures/Stairs/stairs.yml",
+      "Resources/Prototypes/_ZL/Recipes/Construction/Graphs/Structures/Stairs/ladders.yml",
+      "Resources/Prototypes/_ZL/Recipes/Construction/Graphs/Structures/Stairs/stairs.yml",
+      "Resources/Prototypes/_ZL/Recipes/Construction/ladders.yml",
+      "Resources/Prototypes/_ZL/Recipes/Construction/stairs.yml",
+      "Resources/Prototypes/_ZL/ZLevels/grid_networks.yml",
+      "Resources/Prototypes/_ZL/ZLevels/ladders.yml",
+      "Resources/Prototypes/_ZL/ZLevels/zlevels.yml",
+      "Resources/Textures/_CE/Shaders/attributions.yml",
+      "Resources/Textures/_CE/Shaders/zblur.swsl",
+      "Resources/Textures/_CE/Shaders/zfog.swsl",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/down.png",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/eye_down.png",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/eye_up.png",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/flight.png",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/meta.json",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/toggle_flight_on.png",
+      "Resources/Textures/_ZL/Actions/zlevel.rsi/up.png",
+      "Resources/Textures/_ZL/Effects/dust.rsi/dust.aseprite",
+      "Resources/Textures/_ZL/Effects/dust.rsi/dust.png",
+      "Resources/Textures/_ZL/Effects/dust.rsi/meta.json",
+      "Resources/Textures/_ZL/Shaders/zl_z_transit_fade.swsl",
+      "Resources/Textures/_ZL/Shaders/zmist.swsl",
+      "Resources/Textures/_ZL/Structures/Roofs/frame.rsi/corner.png",
+      "Resources/Textures/_ZL/Structures/Roofs/frame.rsi/internal_corner.png",
+      "Resources/Textures/_ZL/Structures/Roofs/frame.rsi/meta.json",
+      "Resources/Textures/_ZL/Structures/Roofs/frame.rsi/straight.png",
+      "Resources/Textures/_ZL/Structures/Roofs/wood.rsi/corner.png",
+      "Resources/Textures/_ZL/Structures/Roofs/wood.rsi/full.png",
+      "Resources/Textures/_ZL/Structures/Roofs/wood.rsi/internal_corner.png",
+      "Resources/Textures/_ZL/Structures/Roofs/wood.rsi/meta.json",
+      "Resources/Textures/_ZL/Structures/Roofs/wood.rsi/straight.png",
+      "Resources/Textures/_ZL/Structures/ladder.rsi/ladder.png",
+      "Resources/Textures/_ZL/Structures/ladder.rsi/meta.json",
+      "Resources/Textures/_ZL/Structures/stair_outline.rsi/meta.json",
+      "Resources/Textures/_ZL/Structures/stair_outline.rsi/outline.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/meta.json",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_dark.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_stage_dark.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_stage_steel.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_stage_white.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_stage_wood.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_steel.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_white.png",
+      "Resources/Textures/_ZL/Structures/stairs.rsi/stairs_wood.png",
+      "Resources/Textures/_ZL/Tiles/Volume/attributions.yml",
+      "Resources/Textures/_ZL/Tiles/Volume/default.png"
+    ],
+    "shuttles": [
+      "Content.Client/_ZL/Shuttles/ZLShuttleClimbCaptureOverlay.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleClimbFloorOverlay.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleClimbOffsetComponent.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleClimbProjection.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleClimbVisualsSystem.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleFloorTiles.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleLevelControls.cs",
+      "Content.Client/_ZL/Shuttles/ZLShuttleSpritePush.cs",
+      "Content.Server/_ZL/Shuttles/ZLShuttleBiomeLandingSystem.cs",
+      "Content.Server/_ZL/Shuttles/ZLShuttleLevelSystem.VerticalFlight.cs",
+      "Content.Server/_ZL/Shuttles/ZLShuttleLevelSystem.cs",
+      "Content.Shared/_ZL/Shuttles/ZLShuttleHelm.cs",
+      "Resources/Locale/en-US/_ZL/shuttles.ftl",
+      "Resources/Prototypes/_ZL/Shaders/shuttle.yml",
+      "Resources/Textures/_ZL/Shaders/zl_screen_copy.swsl",
+      "Resources/Textures/_ZL/Shaders/zl_shuttle_cover.swsl"
+    ],
+    "expeditions": [
+      "Content.Server/_ZL/Salvage/ZLExpeditionLevelsComponent.cs",
+      "Content.Server/_ZL/Salvage/ZLExpeditionLevelsSystem.cs"
+    ],
+    "tests": [
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLAnchoredGridTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLRoofBreakTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLStateSize.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZGridNetworkTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZGridNetworkViewTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZLevelRoofCastTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZLevelTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZLevelTileChangeTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZLevelViewTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Core/ZLZNetworkCombineTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Salvage/ZLExpeditionLevelsTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleClimbProjectionTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleClimbVisualsTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleControlsTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleFloorTilesTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleLandingTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleLevelTest.cs",
+      "Content.IntegrationTests/Tests/_ZL/Shuttles/ZLShuttleSpritePushTest.cs"
+    ],
+    "demo": [
+      "Resources/Maps/_ZL/Dev/dev_basement1.yml",
+      "Resources/Maps/_ZL/Dev/dev_basement2.yml",
+      "Resources/Maps/_ZL/Dev/dev_ground.yml",
+      "Resources/Maps/_ZL/Dev/dev_upper1.yml",
+      "Resources/Maps/_ZL/Dev/dev_upper2.yml"
+    ]
+  }
+}
