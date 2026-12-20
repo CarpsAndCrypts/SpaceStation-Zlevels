@@ -2,11 +2,29 @@
 
 ## Implementation record
 
-The public module now has its own local Git repository, `C:\project\Content.ZLevel`. The three source roots are `Content.ZLevel.Common`, `Content.ZLevel.Server` and `Content.ZLevel.Client`. The host can compile these sources in place or copy them into its projects. SpaceStation-Zlevels stays the reference game. Use the module repository's README for current commands. The design below records the original proposal.
+The source module now has its own local Git repository, `C:\project\Content.ZLevel`. The three source roots are `Content.ZLevel.Common`, `Content.ZLevel.Server` and `Content.ZLevel.Client`. The host can compile these sources in place or copy them into its projects. SpaceStation-Zlevels stays the reference game. Use the module repository's README for current commands. The design below records the original proposal.
 
 **Stage 1 · 20 December 2026.** [The inventory](../../Tools/_ZL/Package/baseline.json) pins all 219 paths and the 20 integration contracts. Running `python Tools/_ZL/Package/baseline.py` reconstructed Git tree `0b04efd5fe7db89235a5340874ca5014bc0eb3f2` exactly from stock. [The seed tool](../../Tools/_ZL/Package/seed.py) exports that snapshot only into a new directory. Future edits and releases belong in the module repository.
 
 The Tools build and 116 Z-level integration tests passed on Windows. The headless client joined the five-level Dev map after `startround` and stayed in gameplay for 184 seconds. Startup included dropped acknowledgement warnings before the lobby. No application errors or state drops appeared in gameplay. This check did not inspect rendered frames.
+
+### Local package verification
+
+The local release candidate is `Content.ZLevel` 0.3.0, tagged `v0.3.0` at `239676e`. Its setup guide is in the module's `README.md`. The offline archive is `dist/Content.ZLevel-0.3.0.zip` beside its SHA-256 file. No public remote is configured for the module.
+
+| Stage | Installed host on Windows | Verified result |
+| --- | --- | --- |
+| 2 | Full copy with tests | 116 tests passed. Repeating the install produced no changes. Conflict fixtures left the index and files intact. |
+| 3 | Full Git submodule with tests | 644 tests passed. The host built in Tools and Release. Upgrading and reverting preserved independent host edits. |
+| 4 | Submodule with `--demo --tests` | All three affected map checks passed after removing gallery-only prototypes and adding a free docking port to the sample. The stock Dev map and test pool matched the stock commit. |
+| 5 | `core` and `shuttles` copies | 72 and 115 tests passed respectively. Both installs reverted to the original stock tree. |
+| 5 | `full` submodule with demo and tests | Tools and Release built with warnings and no errors. All 655 tests passed (116 Z-level and 539 stock, none skipped), including the demo map, stock shuttle, salvage, procedural and map checks. The YAML linter passed. |
+
+Each stage and each final profile ran a local headless client and server with spatial PVS. The client joined from the lobby after `startround` and stayed in gameplay for at least 183 seconds. In the full demo round, server teleports took the connected player upstairs, back to the main deck, downstairs and back. The player's map ID matched each destination. No installed run logged application errors or dropped states. Tests covered fifth-level visibility, sixth-level exclusion, late joins, and the 20 KiB per deck and 60 KiB combined compressed state limits on the test grids.
+
+A linked install uses a project import to compile the module's sources and sync its resources. A compatible source update only needs a new submodule pin and rebuild. Verify with `python Content.ZLevel/zl.py check`. Review changes to host hooks separately. A copied install uses `plan` and `upgrade` to compute the delta from the receipt. The final archive reproduced byte for byte and passed upgrade and rollback checks from 0.1.0, 0.1.1 and 0.2.0.
+
+**Before a public release**, run the installer workflow on Linux and complete the graphical play checks below, including manual piloting and an expedition round trip. Test larger stations separately. The last installer-only change preserved binary artwork without changing the tested game payload. The Windows checks cover the pinned engine and stock revision. The installer also checks the host context before applying changes on a fork.
 
 [Installer experience](#proposed-install-experience) · [Stock edits](#host-integration-inventory) · [Migration steps](#migration-sequence) · [Release checks](#release-checks)
 
