@@ -1,3 +1,5 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
@@ -43,9 +45,9 @@ public sealed partial class ZLShuttleHelmComponent : Component
 }
 
 /// <summary>
-/// On a shuttle while it rises or sinks a level. Nobody steers it meanwhile. A sinking ship is moved to the level below
-/// as this is added, a rising one to the level above when the time is up (<c>ZLShuttleLevelSystem</c>). The client
-/// draws the ship scaled through it (<see cref="ZLShuttleClimbScale"/>).
+/// On a shuttle while it rises or sinks a level. Timed climbs are automatic. Pilot-controlled climbs read held
+/// vertical lift input and ease to the nearest level when it is released. Pilot-controlled movement uses a temporary
+/// transit map so the client can draw both adjacent z-levels at fractional depth.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class ZLShuttleClimbComponent : Component
@@ -57,9 +59,21 @@ public sealed partial class ZLShuttleClimbComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan EndsAt;
 
-    /// <summary>How long the whole climb takes, so the client can tell how far along it is and draw it to scale.</summary>
+    /// <summary>How long the client interpolates a timed climb between the two levels.</summary>
     [DataField, AutoNetworkedField]
     public TimeSpan Duration;
+
+    /// <summary>Whether this climb is currently controlled by held pilot lift input.</summary>
+    [DataField, AutoNetworkedField]
+    public bool PilotControlled;
+
+    /// <summary>Height through the gap to the level above, from 0 to 1.</summary>
+    [DataField, AutoNetworkedField]
+    public float Progress;
+
+    /// <summary>Vertical speed in levels per second.</summary>
+    [DataField, AutoNetworkedField]
+    public float VerticalSpeed;
 
     /// <summary>The helm the order came from, where a refusal at the end is shown.</summary>
     [DataField]
@@ -87,4 +101,13 @@ public sealed class ZLShuttleSpeedMessage(ZLShuttleSpeedMode mode) : BoundUserIn
 public sealed class ZLShuttleLandMessage(bool land) : BoundUserInterfaceMessage
 {
     public readonly bool Land = land;
+}
+
+
+/// <summary>Starts or stops held vertical lift from a helm control.</summary>
+[Serializable, NetSerializable]
+public sealed class ZLShuttleVerticalInputMessage(int direction, bool pressed) : BoundUserInterfaceMessage
+{
+    public readonly int Direction = Math.Clamp(direction, -1, 1);
+    public readonly bool Pressed = pressed;
 }

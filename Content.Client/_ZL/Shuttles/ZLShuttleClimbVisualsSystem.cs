@@ -1,30 +1,26 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using Content.Shared.ZL.Shuttles;
 using System.Numerics;
 using Content.Client.ZL.Core;
 using Content.Client.Movement.Systems;
-using Content.Shared.ZL;
 using Content.Shared.Camera;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
-using Robust.Shared.Configuration;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
 
 namespace Content.Client.ZL.Shuttles;
 
 /// <summary>
-/// Draws a climbing shuttle scaled (<see cref="ZLShuttleClimbScale"/>): every sprite aboard is scaled and pushed out
-/// from the ship's middle so it keeps its place on the drawn deck, the camera of a player aboard gets the same push,
-/// and <see cref="ZLShuttleClimbFloorOverlay"/> draws the floor. Only how it looks: positions and collision are
-/// untouched. This is the apply pass, run after the z-level height is added; <see cref="ZLShuttleClimbStripSystem"/>
-/// takes it all back before the next frame's animations, so nothing adds up.
+/// Translates sprites and the rider's eye together for timed climbs on a regular map.
+/// The viewport handles pilot-controlled flight, including the floor and everyone aboard.
 /// </summary>
 public sealed partial class ZLShuttleClimbVisualsSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IOverlayManager _overlays = default!;
     [Dependency] private IEyeManager _eye = default!;
-    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
@@ -34,16 +30,12 @@ public sealed partial class ZLShuttleClimbVisualsSystem : EntitySystem
     private readonly List<EntityUid> _stack = new();
     private readonly List<EntityUid> _gone = new();
 
-    /// <summary>The player's setting, <see cref="ZLCVars.ShuttleShrinkInPlace"/>.</summary>
-    private bool _shrinkInPlace;
-
     public override void Initialize()
     {
         base.Initialize();
         UpdatesAfter.Add(typeof(ZLClientZLevelsPostAnimSystem));
         // The camera reads the push: it must be there before the eye offset is worked out this frame.
         UpdatesBefore.Add(typeof(ContentEyeSystem));
-        Subs.CVar(_cfg, ZLCVars.ShuttleShrinkInPlace, value => _shrinkInPlace = value, true);
 
         var capture = new ZLShuttleClimbCaptureOverlay();
         _overlays.AddOverlay(capture);
@@ -57,35 +49,20 @@ public sealed partial class ZLShuttleClimbVisualsSystem : EntitySystem
         _overlays.RemoveOverlay<ZLShuttleClimbCaptureOverlay>();
     }
 
-    /// <summary>How large the ship is drawn now, 1 when it is not climbing.</summary>
-    public float FactorOf(ZLShuttleClimbComponent climb)
+    public Vector2 DeckOffset(ZLShuttleClimbComponent climb)
     {
-        return ZLShuttleClimbScale.Factor(climb.Offset, ZLShuttleClimbScale.Progress(_timing.CurTime, climb),
-            ShrinksInPlace(climb));
-    }
-
-    /// <summary>
-    /// Whether climbing ships have their real floor painted over with what lies under it, so a ship drawn larger shows
-    /// none of it in its notches and one drawn smaller none round it. Part of the same setting: it costs a screen copy.
-    /// </summary>
-    public bool CoversFloors => _shrinkInPlace;
-
-    /// <summary>Whether this ship is drawn below its own size, its real floor covered by what lies under it.</summary>
-    public bool ShrinksInPlace(ZLShuttleClimbComponent climb)
-    {
-        return _shrinkInPlace && climb.Offset < 0;
+        var height = ZLShuttleClimbProjection.DeckHeight(_timing.CurTime, climb);
+        return height == 0f ? Vector2.Zero : ZLShuttleClimbProjection.LevelShift(_eye.CurrentEye.Rotation, height);
     }
 
     public override void FrameUpdate(float frameTime)
     {
         var ships = EntityQueryEnumerator<ZLShuttleClimbComponent, MapGridComponent, TransformComponent>();
-        while (ships.MoveNext(out var ship, out var climb, out var grid, out var shipXform))
+        while (ships.MoveNext(out var ship, out var climb, out _, out _))
         {
-            var factor = FactorOf(climb);
-            if (factor == 1f)
+            var offset = DeckOffset(climb);
+            if (offset == Vector2.Zero)
                 continue;
-
-            var centre = Vector2.Transform(grid.LocalAABB.Center, _transform.GetWorldMatrix(shipXform));
 
             _stack.Clear();
             _stack.Add(ship);
@@ -110,45 +87,40 @@ public sealed partial class ZLShuttleClimbVisualsSystem : EntitySystem
                 if (uid == ship || !_spriteQuery.TryComp(uid, out var sprite))
                     continue;
 
-                Apply((uid, sprite, xform), centre, factor);
+                Apply((uid, sprite, xform), offset);
             }
         }
 
         // What no climbing ship reached this frame (the climb is over, it walked off) was put back by the strip pass.
-        var markers = EntityQueryEnumerator<ZLShuttleClimbScaledComponent>();
-        while (markers.MoveNext(out var uid, out var scaled))
+        var markers = EntityQueryEnumerator<ZLShuttleClimbOffsetComponent>();
+        while (markers.MoveNext(out var uid, out var marker))
         {
-            if (!scaled.Applied)
+            if (!marker.Applied)
                 _gone.Add(uid);
         }
 
         foreach (var uid in _gone)
         {
-            RemComp<ZLShuttleClimbScaledComponent>(uid);
+            RemComp<ZLShuttleClimbOffsetComponent>(uid);
         }
 
         _gone.Clear();
     }
 
-    private void Apply(Entity<SpriteComponent, TransformComponent> ent, Vector2 centre, float factor)
+    private void Apply(Entity<SpriteComponent, TransformComponent> ent, Vector2 worldPush)
     {
         // The strip pass has already put back the sprite's own values, so what it holds now is its base.
-        var scaled = EnsureComp<ZLShuttleClimbScaledComponent>(ent);
-        var (worldPos, worldRot) = _transform.GetWorldPositionRotation(ent.Comp2);
-        var worldPush = (worldPos - centre) * (factor - 1f);
+        var marker = EnsureComp<ZLShuttleClimbOffsetComponent>(ent);
+        var worldRot = _transform.GetWorldRotation(ent.Comp2);
         var pushed = ZLShuttleSpritePush.Local(worldPush, worldRot, _eye.CurrentEye.Rotation, ent.Comp1.NoRotation,
             ent.Comp1.SnapCardinals);
 
-        scaled.BaseScale = ent.Comp1.Scale;
-        scaled.BaseOffset = ent.Comp1.Offset;
-        scaled.WrittenScale = scaled.BaseScale * factor;
-        scaled.WrittenOffset = scaled.BaseOffset + pushed;
-        scaled.WorldPush = worldPush;
-        scaled.Factor = factor;
-        scaled.Applied = true;
+        marker.BaseOffset = ent.Comp1.Offset;
+        marker.WrittenOffset = marker.BaseOffset + pushed;
+        marker.WorldPush = worldPush;
+        marker.Applied = true;
 
-        _sprite.SetOffset((ent, ent.Comp1), scaled.WrittenOffset);
-        _sprite.SetScale((ent, ent.Comp1), scaled.WrittenScale);
+        _sprite.SetOffset((ent, ent.Comp1), marker.WrittenOffset);
     }
 
     /// <summary>
@@ -156,7 +128,7 @@ public sealed partial class ZLShuttleClimbVisualsSystem : EntitySystem
     /// in world space, as the push is.
     /// </summary>
     [SubscribeLocalEvent]
-    private void OnEyeOffset(Entity<ZLShuttleClimbScaledComponent> ent, ref GetEyeOffsetEvent args)
+    private void OnEyeOffset(Entity<ZLShuttleClimbOffsetComponent> ent, ref GetEyeOffsetEvent args)
     {
         args.Offset += ent.Comp.WorldPush;
     }
@@ -164,8 +136,8 @@ public sealed partial class ZLShuttleClimbVisualsSystem : EntitySystem
 
 /// <summary>
 /// The strip pass of <see cref="ZLShuttleClimbVisualsSystem"/>: before the animations and the z-level passes run, each
-/// sprite it changed last frame gets back its own scale and offset. A value something else set in between (a body's
-/// size, a thrown item landing) is kept as the sprite's own instead. The marker stays; the apply pass takes it off
+/// sprite it changed last frame gets back its own offset. A value something else set in between (a thrown
+/// item landing) is kept as the sprite's own instead. The marker stays; the apply pass takes it off
 /// what it no longer reaches.
 /// </summary>
 public sealed partial class ZLShuttleClimbStripSystem : EntitySystem
@@ -182,19 +154,13 @@ public sealed partial class ZLShuttleClimbStripSystem : EntitySystem
 
     public override void FrameUpdate(float frameTime)
     {
-        var query = EntityQueryEnumerator<ZLShuttleClimbScaledComponent>();
-        while (query.MoveNext(out var uid, out var scaled))
+        var query = EntityQueryEnumerator<ZLShuttleClimbOffsetComponent>();
+        while (query.MoveNext(out var uid, out var marker))
         {
-            if (scaled.Applied && _spriteQuery.TryComp(uid, out var sprite))
-            {
-                if (sprite.Scale == scaled.WrittenScale)
-                    _sprite.SetScale((uid, sprite), scaled.BaseScale);
+            if (marker.Applied && _spriteQuery.TryComp(uid, out var sprite) && sprite.Offset == marker.WrittenOffset)
+                _sprite.SetOffset((uid, sprite), marker.BaseOffset);
 
-                if (sprite.Offset == scaled.WrittenOffset)
-                    _sprite.SetOffset((uid, sprite), scaled.BaseOffset);
-            }
-
-            scaled.Applied = false;
+            marker.Applied = false;
         }
     }
 }

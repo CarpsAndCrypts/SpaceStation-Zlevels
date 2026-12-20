@@ -40,6 +40,9 @@ public sealed partial class ParallaxOverlay : Overlay
             return false;
 
         // SpaceStation-Zlevels: the backdrop is only drawn under the lowest level in view, or it would cover the levels below
+        if (_entManager.HasComponent<Content.Shared.ZL.Core.ZLZTransitMapComponent>(args.MapUid))
+            return false;
+
         if (args.Viewport.Eye is Content.Client.Viewport.ScalingViewport.ZEye zEye)
             return zEye.LowestDepth == zEye.Depth;
 
@@ -122,4 +125,3 @@ public sealed partial class ParallaxOverlay : Overlay
         }
     }
 }
-

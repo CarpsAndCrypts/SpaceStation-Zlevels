@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Gravity;
 using Content.Server.ZL.Core;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
@@ -188,6 +189,7 @@ public sealed class ZLRoofBreakTest : GameTest
         await TwoLevels();
         await Server.WaitAssertion(() =>
         {
+            SEntMan.System<GravitySystem>().EnableGravity(_lowGrid.Owner);
             Hit(Spawn("ZLRoofWood", 0, 0), 30);
             crate = SEntMan.SpawnAtPosition("CrateGenericSteel", At(0, 0));
         });

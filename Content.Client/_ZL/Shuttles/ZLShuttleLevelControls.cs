@@ -1,3 +1,5 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using Content.Shared.ZL.Shuttles;
 using System.Linq;
 using Content.Client.UserInterface.Controls;
@@ -11,7 +13,7 @@ using Robust.Shared.Timing;
 namespace Content.Client.ZL.Shuttles;
 
 /// <summary>
-/// What z-levels add to the shuttle console's nav screen: two arrows that take the shuttle up or down a level, and three
+/// What z-levels add to the shuttle console's nav screen: two arrows for held vertical lift, and three
 /// buttons for how fast it flies. It sends its own messages on the console's interface, and reads the ship's state
 /// from the ship each frame, so every helm aboard shows the same.
 /// </summary>
@@ -60,8 +62,10 @@ public sealed partial class ZLShuttleLevelControls : BoxContainer
             ClipText = true,
         };
 
-        UpButton.OnPressed += _ => Send(new ZLShuttleLevelMessage(true));
-        DownButton.OnPressed += _ => Send(new ZLShuttleLevelMessage(false));
+        UpButton.OnButtonDown += _ => Send(new ZLShuttleVerticalInputMessage(1, true));
+        UpButton.OnButtonUp += _ => Send(new ZLShuttleVerticalInputMessage(1, false));
+        DownButton.OnButtonDown += _ => Send(new ZLShuttleVerticalInputMessage(-1, true));
+        DownButton.OnButtonUp += _ => Send(new ZLShuttleVerticalInputMessage(-1, false));
 
         var levels = new BoxContainer
         {
@@ -129,8 +133,8 @@ public sealed partial class ZLShuttleLevelControls : BoxContainer
         }
 
         var climbing = _entities.TryGetComponent(ship, out ZLShuttleClimbComponent? climb);
-        UpButton.Disabled = ship == null || climbing;
-        DownButton.Disabled = ship == null || climbing;
+        UpButton.Disabled = ship == null || climbing && !climb!.PilotControlled;
+        DownButton.Disabled = ship == null || climbing && !climb!.PilotControlled;
 
         // A planet's ground is the map's own grid, and a ship there is set down on it (ZLShuttleLevelSystem.IsLanded).
         _landed = map != null && _entities.HasComponent<MapGridComponent>(map);

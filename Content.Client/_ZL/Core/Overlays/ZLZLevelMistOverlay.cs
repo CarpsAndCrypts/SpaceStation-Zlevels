@@ -1,3 +1,5 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using System.Numerics;
 using Content.Client.Parallax;
 using Content.Client.Viewport;
@@ -68,7 +70,7 @@ public sealed partial class ZLZLevelMistOverlay : Overlay
     /// Whether the view is closed under a level: it is the lowest one drawn, as far down as drawing goes, and the
     /// world goes on below it.
     /// </summary>
-    public static bool Closes(int depth, int lowestDepth, bool levelBelow)
+    public static bool Closes(float depth, float lowestDepth, bool levelBelow)
     {
         return levelBelow && depth == lowestDepth && depth <= -ZLSharedZLevelsSystem.MaxZLevelsBelowRendering;
     }

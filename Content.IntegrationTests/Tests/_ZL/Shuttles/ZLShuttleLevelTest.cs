@@ -44,8 +44,42 @@ public sealed class ZLShuttleLevelTest : GameTest
 
     private EntityUid MapOf(EntityUid uid) => SEntMan.GetComponent<TransformComponent>(uid).MapUid!.Value;
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task HeldLiftCannotMoveReservedShuttles(bool emergency)
+    {
+        EntityUid low = default, ship = default, console = default, pilot = default;
+        await Server.WaitAssertion(() =>
+        {
+            low = Maps.CreateMap(out var id);
+            var high = Maps.CreateMap(out _);
+            var levels = SEntMan.System<ZLZLevelsSystem>();
+            Assert.That(levels.TryAddMapsIntoNetwork(levels.CreateMapNetwork(),
+                new Dictionary<EntityUid, int> { [low] = 0, [high] = 1 }));
+
+            (ship, console) = Shuttle(id);
+            if (emergency)
+                SEntMan.EnsureComponent<EmergencyShuttleComponent>(ship);
+            else
+                SEntMan.EnsureComponent<ArrivalsShuttleComponent>(ship);
+
+            pilot = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(console).Coordinates);
+            Assert.That(Helm.SetPilotVerticalInput(pilot, console, 1, true), Is.False);
+            SEntMan.EnsureComponent<PilotComponent>(pilot).Console = console;
+            Helm.SetPilotVerticalInput(pilot, console, 1, true);
+        });
+
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(MapOf(ship), Is.EqualTo(low));
+            Assert.That(SEntMan.HasComponent<ZLShuttleClimbComponent>(ship), Is.False);
+            Helm.SetPilotVerticalInput(pilot, console, 1, false);
+        });
+    }
+
     [Test]
-    public async Task TheArrowTakesTheShuttleUpALevelAfterItsClimb()
+    public async Task TimedClimbTakesTheShuttleUpALevel()
     {
         EntityUid low = default;
         EntityUid high = default;

@@ -1,6 +1,7 @@
 // Ported from CrystallEdge's z-level system (https://github.com/crystallpunk-14/crystall-edge),
 // with permission from eshhhed. CrystallEdge sublicenses it under the MIT License.
 // CarpFinder and SpaceStation-Zlevels changes (birdie412): names and namespaces, and whatever each file's comments say.
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
 
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Chasm;
@@ -24,6 +25,10 @@ public abstract partial class ZLSharedZLevelsSystem
             return false;
 
         var networkUid = zMap.NetworkUid;
+        // A loaded station map can already have its depth before the stack is assembled.
+        if (!networkUid.IsValid())
+            return false;
+
         if (TerminatingOrDeleted(networkUid))
         {
             Log.Warning($"Trying access to terminated z-network, map: {mapUid}, outdated network uid: {networkUid}");
@@ -86,7 +91,13 @@ public abstract partial class ZLSharedZLevelsSystem
         if (!Resolve(mapA, ref mapA.Comp, false) || !Resolve(mapB, ref mapB.Comp, false))
             return false;
 
-        if (mapA.Comp.NetworkUid != mapB.Comp.NetworkUid)
+        // Two unassigned maps both have UID zero. Also reject stale references during removal
+        // and replication until the manager and both maps agree on membership.
+        var uid = mapA.Comp.NetworkUid;
+        if (!uid.IsValid() || uid != mapB.Comp.NetworkUid || TerminatingOrDeleted(uid) ||
+            !_zNetworkQuery.TryComp(uid, out var network) ||
+            !network.ZLevels.TryGetValue(mapA.Comp.Depth, out var first) || first != mapA.Owner ||
+            !network.ZLevels.TryGetValue(mapB.Comp.Depth, out var second) || second != mapB.Owner)
             return false;
 
         offset = mapB.Comp.Depth - mapA.Comp.Depth;

@@ -30,6 +30,11 @@
 
 # Levels below the one in view are drawn blurred and dimmed, and under a drifting fog.
 - type: shader
+  id: ZLZTransitFade
+  kind: source
+  path: "/Textures/_ZL/Shaders/zl_z_transit_fade.swsl"
+
+- type: shader
   id: ZLZBlur
   kind: source
   path: "/Textures/_CE/Shaders/zblur.swsl"

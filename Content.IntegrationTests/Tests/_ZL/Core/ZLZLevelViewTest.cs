@@ -1,12 +1,16 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Robust.Client.ComponentTrees;
 using Robust.Client.GameObjects;
+using Content.Server.Gravity;
 using Content.Server.ZL.Core;
 using Content.Shared.ZL.Core;
 using Content.Shared.Maps;
+using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -73,6 +77,94 @@ public sealed class ZLZLevelViewTest : GameTest
         return CEntMan.TryGetEntity(net, out var local) &&
                CEntMan.TryGetComponent(local, out TransformComponent xform) &&
                xform.MapID != MapId.Nullspace;
+    }
+
+    [Test]
+    public async Task FiveLevelsBelowAreVisibleButTheSixthIsNot()
+    {
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, true));
+        var maps = new EntityUid[7];
+        var cargo = new EntityUid[6];
+        await Server.WaitAssertion(() =>
+        {
+            var depths = new Dictionary<EntityUid, int>();
+            for (var depth = 0; depth < maps.Length; depth++)
+            {
+                var level = Level();
+                maps[depth] = level.Map;
+                depths.Add(level.Map, depth);
+                var tile = Maps.GridTileToLocal(level.Grid, level.Grid.Comp, Vector2i.Zero);
+                if (depth < cargo.Length)
+                    cargo[depth] = SEntMan.SpawnAtPosition("CrateGenericSteel", tile);
+                else
+                    Server.PlayerMan.SetAttachedEntity(Pair.Player!, SEntMan.SpawnAtPosition("MobHuman", tile));
+            }
+
+            Assert.That(Levels.TryAddMapsIntoNetwork(Levels.CreateMapNetwork(), depths));
+        });
+
+        await Pair.RunTicksSync(45);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(EyeOn(maps[0]), Is.False);
+            for (var depth = 1; depth <= 5; depth++)
+                Assert.That(EyeOn(maps[depth]), Is.True, $"Missing eye at depth {depth}");
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(ClientSees(cargo[0]), Is.False);
+            for (var depth = 1; depth <= 5; depth++)
+                Assert.That(ClientSees(cargo[depth]), Is.True, $"Missing cargo at depth {depth}");
+        });
+    }
+
+    [Test]
+    public async Task OnlyNearbyTransitDecksGetAnEye()
+    {
+        // The integration pool turns spatial PVS off by default.
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(CVars.NetPVS, true));
+        EntityUid hero = default, near = default, far = default, cargo = default, remote = default;
+        await Server.WaitPost(() =>
+        {
+            var low = Level();
+            var high = Level();
+            Combine(low.Map, high.Map);
+            hero = SEntMan.SpawnAtPosition("MobHuman", Maps.GridTileToLocal(low.Grid, low.Grid.Comp, Vector2i.Zero));
+            Server.PlayerMan.SetAttachedEntity(Pair.Player!, hero);
+
+            (EntityUid Map, EntityUid Cargo) AddGap(float x)
+            {
+                var gap = Level();
+                SEntMan.System<SharedTransformSystem>().SetWorldPosition(gap.Grid, new Vector2(x, 0));
+                var transit = SEntMan.AddComponent<ZLZTransitMapComponent>(gap.Map);
+                transit.LowerMap = low.Map;
+                transit.UpperMap = high.Map;
+                transit.PrimaryGrid = gap.Grid;
+                var crate = SEntMan.SpawnAtPosition("CrateGenericSteel", Maps.GridTileToLocal(gap.Grid, gap.Grid.Comp, Vector2i.Zero));
+                return (gap.Map, crate);
+            }
+
+            (near, cargo) = AddGap(0);
+            (far, remote) = AddGap(300);
+        });
+        await Pair.RunTicksSync(30);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(EyeOn(near));
+            Assert.That(EyeOn(far), Is.False);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(ClientSees(cargo));
+            Assert.That(ClientSees(remote), Is.False);
+        });
+        await Server.WaitPost(() => SEntMan.DeleteEntity(near));
+        await Pair.RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(EyeOn(near), Is.False);
+            Assert.That(EyeOn(far), Is.False);
+        });
     }
 
     [Test]
@@ -306,6 +398,7 @@ public sealed class ZLZLevelViewTest : GameTest
         await Server.WaitPost(() =>
         {
             low = Level();
+            SEntMan.System<GravitySystem>().EnableGravity(low.Grid.Owner);
             high = Level();
             Combine(low.Map, high.Map);
 

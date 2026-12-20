@@ -19,7 +19,7 @@ namespace Content.IntegrationTests.Tests.ZL.Core;
 
 /// <summary>
 /// zl_znetwork_combine makes every level part of the world: a map that was a grid itself becomes a map holding one,
-/// every grid on every level is anchored, and every grid has air.
+/// ordinary grids are anchored, and the empty level inherits the other map's air.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(ZLZLevelSettleSystem))]
@@ -37,7 +37,7 @@ public sealed class ZLZNetworkCombineTest : GameTest
     }
 
     [Test]
-    public async Task CombinedLevelsAreAnchoredGridsFullOfAir()
+    public async Task CombinedLevelsAnchorGridsAndShareMapAir()
     {
         MapId ground = default, roofs = default;
         EntityUid roofsMap = default, wall = default;
@@ -45,7 +45,11 @@ public sealed class ZLZNetworkCombineTest : GameTest
         await Server.WaitPost(() =>
         {
             // The ground: a plain map with a floor grid on it.
-            Maps.CreateMap(out ground, runMapInit: false);
+            var groundMap = Maps.CreateMap(out ground, runMapInit: false);
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.AdjustMoles(Gas.Oxygen, Atmospherics.OxygenMolesStandard);
+            air.AdjustMoles(Gas.Nitrogen, Atmospherics.NitrogenMolesStandard);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(groundMap, false, air);
             var floor = Maps.CreateGridEntity(ground);
             Floor(floor, floor.Comp, -3, 3, 0);
 
@@ -67,9 +71,13 @@ public sealed class ZLZNetworkCombineTest : GameTest
         {
             Assert.That(SEntMan.HasComponent<MapGridComponent>(roofsMap), Is.False, "The roofs map is a grid no more.");
 
-            var atmos = SEntMan.System<AtmosphereSystem>();
+            var settle = SEntMan.System<ZLZLevelSettleSystem>();
             foreach (var mapId in new[] { ground, roofs })
             {
+                var air = SEntMan.GetComponent<MapAtmosphereComponent>(Maps.GetMapOrInvalid(mapId));
+                Assert.That(air.Space, Is.False);
+                var mixture = air.Mixture;
+                Assert.That(mixture.GetMoles(Gas.Oxygen), Is.EqualTo(Atmospherics.OxygenMolesStandard));
                 var grids = Maps.GetAllGrids(mapId).ToList();
                 Assert.That(grids, Is.Not.Empty);
                 foreach (var grid in grids)
@@ -78,6 +86,8 @@ public sealed class ZLZNetworkCombineTest : GameTest
                     Assert.That(SEntMan.HasComponent<ZLAnchoredGridComponent>(grid), $"{name} is anchored.");
                     Assert.That(SEntMan.GetComponent<PhysicsComponent>(grid).BodyType, Is.EqualTo(BodyType.Static), $"{name} is static.");
 
+                    // Combine preserves grid atmospheres. Filling a grid is a separate mapper operation.
+                    settle.FillAir(grid);
                     var gridAtmos = SEntMan.GetComponent<GridAtmosphereComponent>(grid);
                     foreach (var (indices, tile) in gridAtmos.Tiles)
                     {

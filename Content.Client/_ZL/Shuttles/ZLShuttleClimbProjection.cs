@@ -1,0 +1,30 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
+using System.Numerics;
+using Content.Shared.ZL.Shuttles;
+using Content.Shared.ZL.Core;
+
+namespace Content.Client.ZL.Shuttles;
+
+/// <summary>Orthographic height is a displacement along screen Y, even when the camera turns.</summary>
+public static class ZLShuttleClimbProjection
+{
+    public static Vector2 LevelShift(Angle eyeRotation, float levels)
+    {
+        return (-eyeRotation).RotateVec(new Vector2(0f, levels * ZLSharedZLevelsSystem.ZLevelOffset));
+    }
+
+    /// <summary>
+    /// Timed climbs stay on the lower map. Ascents move to the destination at the end,
+    /// descents at the start. Pilot flight moves a whole transit map in the viewport,
+    /// so the deck, sprites and rider's eye need no additional displacement.
+    /// </summary>
+    public static float DeckHeight(TimeSpan now, ZLShuttleClimbComponent climb)
+    {
+        if (climb.PilotControlled || climb.Duration <= TimeSpan.Zero)
+            return 0f;
+
+        var remaining = Math.Clamp((float) ((climb.EndsAt - now) / climb.Duration), 0f, 1f);
+        return climb.Offset > 0 ? climb.Offset * (1f - remaining) : -climb.Offset * remaining;
+    }
+}

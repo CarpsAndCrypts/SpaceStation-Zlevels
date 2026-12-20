@@ -166,7 +166,7 @@ namespace Content.Client.Viewport
 
             DebugTools.AssertNotNull(_viewport);
 
-            RenderZLevels(_viewport!); // SpaceStation-Zlevels: draws the levels below and above into the same viewport
+            RenderZLevels(handle, _viewport!); // SpaceStation-Zlevels: draws the levels below and above into the same viewport
 
             if (_queuedScreenshots.Count != 0)
             {

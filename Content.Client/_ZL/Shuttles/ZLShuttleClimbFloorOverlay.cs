@@ -1,3 +1,5 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using Content.Shared.ZL.Shuttles;
 using System.Numerics;
 using Content.Client.Resources;
@@ -12,13 +14,9 @@ using Robust.Shared.Prototypes;
 namespace Content.Client.ZL.Shuttles;
 
 /// <summary>
-/// Draws a climbing shuttle's floor scaled about its middle, over the real one and under everything standing on it.
-/// The engine draws a grid's floor at its own size and nothing outside RobustToolbox can change that, so this draws a
-/// copy from each tile's own sprite, with the edge pieces the engine draws round each tile (<see cref="ZLShuttleFloorTiles"/>).
-/// With the setting on, the real floor and the ring of edge pieces round it are first painted over with what lies under
-/// them, from <see cref="ZLShuttleClimbCaptureOverlay"/>, in soft patches that fade out a tile beyond, so it blends
-/// into the floor's shadow and the sky round it, and lies under the floor of every other grid: a ship drawn larger shows none of its real floor in its notches, one
-/// drawn smaller none round it. Tile rotation and mirroring are left out: a climb lasts three seconds.
+/// Draws the floor of a timed climb at the same vertical offset as the sprites aboard.
+/// The capture overlay hides the original tiles underneath. A ship on its own transit
+/// map uses the engine's normal floor pass and skips both overlays.
 /// </summary>
 public sealed partial class ZLShuttleClimbFloorOverlay : Overlay
 {
@@ -70,16 +68,11 @@ public sealed partial class ZLShuttleClimbFloorOverlay : Overlay
             if (xform.MapID != args.MapId)
                 continue;
 
-            var factor = _visuals.FactorOf(climb);
-            if (factor == 1f)
+            var offset = _visuals.DeckOffset(climb);
+            if (offset == Vector2.Zero)
                 continue;
 
-            var centre = grid.LocalAABB.Center;
-            var scale = Matrix3x2.CreateTranslation(-centre)
-                        * Matrix3x2.CreateScale(factor)
-                        * Matrix3x2.CreateTranslation(centre);
-            handle.SetTransform(scale * _transform.GetWorldMatrix(xform));
-
+            handle.SetTransform(_transform.GetWorldMatrix(xform) * Matrix3x2.CreateTranslation(offset));
             var size = grid.TileSize;
             var tiles = _maps.GetAllTiles(ship, grid);
             while (tiles.MoveNext(out var tileRef))
@@ -114,13 +107,13 @@ public sealed partial class ZLShuttleClimbFloorOverlay : Overlay
 
     /// <summary>
     /// Paints what lies under each climbing ship over its real floor tiles and the ring of edge pieces round them, from
-    /// the copy taken in this pass, so none of it shows beside the floor drawn scaled on top. Each of those tiles is
+    /// the copy taken in this pass, so none of it shows beside the translated floor drawn on top. Each of those tiles is
     /// painted as a patch a tile larger all round, solid over the tile and fading out to its edge, so together they
     /// fade out where the floor's shadow does instead of stopping at a hard line. The floor of every other grid in
     /// view is marked in the stencil first, and the cover is not drawn there. Unlit: the copy was lit already.
     /// </summary>
     /// <remarks>
-    /// Everything here is drawn into the world with the pass's own camera, as the scaled floor is, and the copy is read
+    /// Everything here is drawn into the world with the pass's own camera, as the translated floor is, and the copy is read
     /// at each pixel's own place on the screen (FRAGCOORD in the shader). The engine's SCREEN_UV is spread across the
     /// drawn quad, so read through it each patch showed the whole screen, and a quad over the turned view came out
     /// upside down whenever the camera was turned, as it is aboard a ship turned a quarter.
@@ -149,7 +142,8 @@ public sealed partial class ZLShuttleClimbFloorOverlay : Overlay
         _maps.FindGridsIntersecting(mapId, args.WorldBounds, ref _grids);
         foreach (var grid in _grids)
         {
-            if (_entities.HasComponent<ZLShuttleClimbComponent>(grid.Owner))
+            if (_entities.TryGetComponent(grid.Owner, out ZLShuttleClimbComponent? climb) &&
+                _visuals.DeckOffset(climb) != Vector2.Zero)
                 continue;
 
             handle.SetTransform(_transform.GetWorldMatrix(grid.Owner));
@@ -166,7 +160,7 @@ public sealed partial class ZLShuttleClimbFloorOverlay : Overlay
         var query = _entities.EntityQueryEnumerator<ZLShuttleClimbComponent, MapGridComponent, TransformComponent>();
         while (query.MoveNext(out var ship, out var climb, out var shipGrid, out var xform))
         {
-            if (xform.MapID != mapId || _visuals.FactorOf(climb) == 1f)
+            if (xform.MapID != mapId || _visuals.DeckOffset(climb) == Vector2.Zero)
                 continue;
 
             handle.SetTransform(_transform.GetWorldMatrix(xform));

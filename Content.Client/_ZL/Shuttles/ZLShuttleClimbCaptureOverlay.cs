@@ -1,3 +1,5 @@
+// Z-level improvements by Monolith and erisws (eris-pzn2), adapted via CarpFinder for SpaceStation-Zlevels.
+
 using Content.Shared.ZL.Shuttles;
 using System.Numerics;
 using Content.Client.Graphics;
@@ -43,13 +45,13 @@ public sealed partial class ZLShuttleClimbCaptureOverlay : Overlay
         ZIndex = ParallaxSystem.ParallaxZIndex + 1;
     }
 
-    /// <summary>Whether a ship on that map is drawn at another size now, with its real floor to cover.</summary>
+    /// <summary>A timed climb needs to hide the original floor while the deck is displaced.</summary>
     public bool AnyCovered(MapId map)
     {
         var query = _entities.EntityQueryEnumerator<ZLShuttleClimbComponent, MapGridComponent, TransformComponent>();
         while (query.MoveNext(out _, out var climb, out _, out var xform))
         {
-            if (xform.MapID == map && _visuals.CoversFloors && _visuals.FactorOf(climb) != 1f)
+            if (xform.MapID == map && _visuals.DeckOffset(climb) != Vector2.Zero)
                 return true;
         }
 

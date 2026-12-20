@@ -46,14 +46,6 @@ public sealed partial class ZLCVars : CVars
         CVarDef.Create("zl.ledge_grace", 1f, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>
-    /// A sinking shuttle is drawn shrinking below its own size, with what lies under it painted over its real floor.
-    /// It costs a full-screen copy each frame such a climb is in view, so a slow machine can turn it off and keep the
-    /// cheaper look (shrinking from large back to its size).
-    /// </summary>
-    public static readonly CVarDef<bool> ShuttleShrinkInPlace =
-        CVarDef.Create("zl.shuttle_shrink_in_place", true, CVar.CLIENTONLY | CVar.ARCHIVE);
-
-    /// <summary>
     /// A salvage expedition gets a sky level above its planet: the shuttle arrives there, free to fly, and lands
     /// with the shuttle console. Off: expeditions are exactly stock's.
     /// </summary>
