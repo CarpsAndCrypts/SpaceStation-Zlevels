@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
@@ -36,6 +37,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     internal readonly List<Contact> Unsolved = new();
 
     [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedTransformSystem _xforms = default!;
 
     static ZLPhysics3DSystem()
     {
@@ -55,6 +57,16 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         // Stepped once even when the cvar is off, so a client that cannot run the library fails at startup.
         new Space().Update();
         Log.Info("BEPU world ready");
+    }
+
+    /// <summary>
+    /// Where an entity is in 3D, in metres, with Z up from the floor of depth 0. Read from its transform, level and
+    /// height each time, so nothing extra is stored or sent.
+    /// </summary>
+    public Vector3 GetPosition(EntityUid uid)
+    {
+        var position = _xforms.GetWorldPosition(uid);
+        return new Vector3(position.X, position.Y, BottomOf(uid));
     }
 
     /// <summary>Whether BEPU currently has a body for this entity.</summary>

@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.ZL.Core;
 using Content.Shared.ZL;
+using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -333,6 +334,32 @@ public sealed class ZLPhysics3DWorldTest : GameTest
             Assert.That(Worlds.IsSimulated(body), Is.False);
             Assert.That(Speed(body), Is.EqualTo(2f).Within(0.2f));
             Assert.That(X(body), Is.GreaterThan(before + 0.2f));
+        });
+    }
+
+    [Test]
+    public async Task PositionReadsTheLevelAndHeight()
+    {
+        await Start();
+        await Server.WaitAssertion(() =>
+        {
+            var upper = SecondMap();
+            Stack(upper.Map);
+            var body = Spawn("ZLTestBody3D", 4f, upper.Id);
+            SEntMan.GetComponent<ZLZPhysicsComponent>(body).LocalPosition = 0.5f;
+
+            var position = Worlds.GetPosition(body);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(position.X, Is.EqualTo(4f).Within(0.001f));
+                Assert.That(position.Y, Is.EqualTo(0f).Within(0.001f));
+                Assert.That(position.Z, Is.EqualTo(3.75f).Within(0.001f));
+            });
+
+            var transform = SEntMan.AddComponent<ZLTransform3DComponent>(body);
+            Assert.That(transform.Scale, Is.EqualTo(Vector3.One));
+            Assert.That(transform.Rotation, Is.EqualTo(Quaternion.Identity));
         });
     }
 
