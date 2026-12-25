@@ -141,6 +141,12 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 if (!CanTake(uid, physics, xform))
                     continue;
 
+                if (_worlds.Bodies.TryGetValue(uid, out var known) && StaysAtRest((uid, body3D), known, physics, xform))
+                {
+                    _seen.Add(uid);
+                    continue;
+                }
+
                 if (!Load((uid, body3D), physics, xform, prediction))
                     continue;
 
@@ -206,12 +212,56 @@ public sealed partial class ZLPhysics3DController : VirtualController
                && !_containers.IsEntityOrParentInContainer(uid);
     }
 
+    /// <summary>Whether a body is asleep and nothing about it has changed since it was last read.</summary>
+    private bool StaysAtRest(
+        Entity<ZLPhysicsBody3DComponent> ent,
+        ZLBody3DState state,
+        PhysicsComponent physics,
+        TransformComponent xform)
+    {
+        if (!state.Dynamic
+            || physics.Awake
+            || _levels.IsAwake(ent)
+            || xform.MapUid is not { } map
+            || xform.ParentUid != state.Parent
+            || state.World != _worlds.GetWorld(map)
+            || _xforms.GetWorldPosition(xform) != state.LoadedWorld
+            || _worlds.BottomOf(ent) != state.Bottom
+            || physics.BodyType != state.BodyType
+            || physics.CollisionLayer != state.AllLayers
+            || physics.CollisionMask != state.AllMasks
+            || ent.Comp.Height != state.Height
+            || ent.Comp.Mass != state.Mass)
+            return false;
+
+        if (!state.AtRest)
+        {
+            state.AtRest = true;
+            state.Vertical = null;
+            state.Entity.BecomeKinematic();
+            state.Entity.LinearVelocity = new BepuMath.Vector3();
+        }
+
+        state.NewContact = false;
+        return true;
+    }
+
+    private static void SetDynamic(ZLBody3DState state)
+    {
+        state.AtRest = false;
+        state.Entity.BecomeDynamic(state.Mass);
+
+        // It stays upright.
+        state.Entity.LocalInertiaTensorInverse = new BepuMath.Matrix3x3();
+    }
+
     /// <returns>False for a body BEPU cannot take, which stays with Box2D.</returns>
     private bool Load(Entity<ZLPhysicsBody3DComponent> ent, PhysicsComponent physics, TransformComponent xform, bool prediction)
     {
         if (xform.MapUid is not { } map || !TryGetRadius(ent, out var radius))
             return false;
 
+        _worlds.LoadCount++;
         var position = _xforms.GetWorldPosition(xform);
 
         if (!_worlds.Bodies.TryGetValue(ent, out var state))
@@ -233,6 +283,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         state.Map = xform.MapID;
         state.BodyType = physics.BodyType;
+        state.AllLayers = physics.CollisionLayer;
+        state.AllMasks = physics.CollisionMask;
         ReadFixtures(ent, state);
 
         var bottom = _worlds.BottomOf(ent);
@@ -268,18 +320,18 @@ public sealed partial class ZLPhysics3DController : VirtualController
         var movable = physics.BodyType is BodyType.Dynamic or BodyType.KinematicController;
         var dynamic = movable && (!prediction || physics.Predict);
 
-        if (dynamic != state.Dynamic || dynamic && state.Mass != ent.Comp.Mass)
+        if (dynamic != state.Dynamic || dynamic && (state.AtRest || state.Mass != ent.Comp.Mass))
         {
             state.Dynamic = dynamic;
             state.Mass = ent.Comp.Mass;
 
             if (dynamic)
             {
-                state.Entity.BecomeDynamic(ent.Comp.Mass);
-                state.Entity.LocalInertiaTensorInverse = new BepuMath.Matrix3x3();
+                SetDynamic(state);
             }
             else
             {
+                state.AtRest = false;
                 state.Entity.BecomeKinematic();
             }
         }
@@ -403,6 +455,15 @@ public sealed partial class ZLPhysics3DController : VirtualController
             if (!_physicsQuery.TryComp(uid, out var physics))
                 continue;
 
+            if (state.AtRest)
+            {
+                // Box2D wakes what is hit before BEPU is stepped, so it takes the hit as a loose body.
+                if (!physics.Awake && !_levels.IsAwake(uid))
+                    continue;
+
+                SetDynamic(state);
+            }
+
             var velocity = state.Dynamic ? GetVelocity(uid, state, physics, frameTime) : physics.LinearVelocity;
             if (!IsFinite(velocity))
             {
@@ -424,7 +485,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         foreach (var (uid, state) in _worlds.Bodies)
         {
-            if (!state.Dynamic || TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var physics))
+            if (!state.Dynamic || state.AtRest || TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var physics))
                 continue;
 
             var result = Rebound(uid, state, out var supported, out var hitCeiling);

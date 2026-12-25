@@ -194,6 +194,37 @@ public sealed class ZLPhysics3DFallTest : GameTest
     }
 
     [Test]
+    public async Task ABallBouncesOffTheFloorAndOffAWall()
+    {
+        await Start();
+        EntityUid dropped = default, rolled = default;
+        await Server.WaitPost(() =>
+        {
+            dropped = Spawn("ZLPhysics3DTestBall", 0, -3, 0, 0.5f);
+            Spawn("WallSolid", 0, 3, 0);
+            rolled = Spawn("ZLPhysics3DTestBall", 0, 2, 0);
+            Physics.SetLinearVelocity(rolled, new Vector2(8f, 0f));
+        });
+
+        var landed = false;
+        var highest = 0f;
+        var back = 0f;
+        for (var i = 0; i < 40; i++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() =>
+            {
+                landed |= Height(dropped) < 0.1f;
+                highest = landed ? MathF.Max(highest, Height(dropped)) : 0f;
+                back = MathF.Min(back, Velocity(rolled).X);
+            });
+        }
+
+        Assert.That(highest, Is.GreaterThan(0.5f), "It came up again.");
+        Assert.That(back, Is.LessThan(-2f), "It came back.");
+    }
+
+    [Test]
     public async Task ABodyPushedOffATableFalls()
     {
         await Start();
@@ -253,8 +284,8 @@ public sealed class ZLPhysics3DFallTest : GameTest
             body = Spawn("ZLTestFallingCrate", level, 0, 0, support == "tile" ? 0f : 0.5f);
         });
 
-        // Long enough to be asleep.
-        await RunTicksSync(240);
+        // Long enough to be asleep, and for the colliders round it to be put away.
+        await RunTicksSync(640);
         await Server.WaitPost(() =>
         {
             Assert.That(Levels.IsAwake(body), Is.False, "It is at rest.");

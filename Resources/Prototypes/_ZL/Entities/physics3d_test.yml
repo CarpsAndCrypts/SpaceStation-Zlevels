@@ -27,3 +27,15 @@
   - type: ZLZPhysics
   - type: ZLPhysicsBody3D
     mass: 20
+
+- type: entity
+  parent: ZLPhysics3DTestCrate
+  id: ZLPhysics3DTestBall
+  name: 3D physics test ball
+  description: A round crate that bounces, for trying out the 3D physics.
+  components:
+  - type: ZLZPhysics
+    bounciness: 0.8
+  - type: ZLPhysicsBody3D
+    mass: 20
+    restitution: 0.8

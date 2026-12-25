@@ -207,12 +207,6 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     /// <summary>Once a step: drops what nobody is near, rebuilds what changed, and keeps up with grids that moved.</summary>
     internal void Maintain()
     {
-        if (_chunks.Count == 0)
-        {
-            _changed.Clear();
-            return;
-        }
-
         _scratch.Clear();
         _scratch.AddRange(_chunks.Values);
 
@@ -539,7 +533,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
     private void OnTileChanged(ref TileChangedEvent args)
     {
-        if (_chunks.Count == 0)
+        if (_worlds.BodyCount == 0 && _chunks.Count == 0)
             return;
 
         foreach (var change in args.Changes)
@@ -549,7 +543,14 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         }
     }
 
-    private void OnAnchorChanged(ref AnchorStateChangedEvent args) => StructureChanged(args.Entity);
+    private void OnAnchorChanged(ref AnchorStateChangedEvent args)
+    {
+        StructureChanged(args.Entity);
+
+        // One that comes loose is no longer found as anchored, and may be in no chunk that is loaded.
+        if (!args.Transform.Anchored && _gridQuery.TryComp(args.Transform.GridUid, out var grid))
+            NoteChange(args.Transform.GridUid.Value, grid, args.Transform.LocalPosition);
+    }
 
     private void OnCollisionChanged(ref CollisionChangeEvent args) => StructureChanged(args.BodyUid);
 
@@ -559,7 +560,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
     private void StructureChanged(EntityUid uid)
     {
-        if (_chunks.Count == 0)
+        if (_worlds.BodyCount == 0 && _chunks.Count == 0)
             return;
 
         // Where its collider is, and where it is now: a grid that splits changes the one before the other.
@@ -580,11 +581,15 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
     private void Changed(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
     {
-        if (!_chunks.TryGetValue((gridUid, ChunkOf(tile)), out var chunk))
-            return;
+        // Without a chunk too: a body at rest does not keep one loaded, and may stand on what changed.
+        if (_chunks.TryGetValue((gridUid, ChunkOf(tile)), out var chunk))
+            chunk.Dirty = true;
 
-        chunk.Dirty = true;
-        var middle = ((Vector2) tile + new Vector2(0.5f, 0.5f)) * grid.TileSize;
-        _changed.Add((gridUid, Box2.CenteredAround(middle, grid.TileSizeVector * 3f)));
+        NoteChange(gridUid, grid, ((Vector2) tile + new Vector2(0.5f, 0.5f)) * grid.TileSize);
+    }
+
+    private void NoteChange(EntityUid gridUid, MapGridComponent grid, Vector2 place)
+    {
+        _changed.Add((gridUid, Box2.CenteredAround(place, grid.TileSizeVector * 3f)));
     }
 }

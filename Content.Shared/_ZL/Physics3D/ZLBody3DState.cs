@@ -34,6 +34,10 @@ public sealed class ZLBody3DState
     public bool Hard;
     public BodyType BodyType;
 
+    /// <summary>The bits over all its fixtures, as <c>PhysicsComponent</c> has them, to notice a change.</summary>
+    public int AllLayers;
+    public int AllMasks;
+
     /// <summary>Height of the bottom above the floor of depth 0, in metres. Not a number until first loaded.</summary>
     public float Bottom = float.NaN;
     public float Height;
@@ -71,6 +75,12 @@ public sealed class ZLBody3DState
 
     /// <summary>BEPU owns this body's motion on this side.</summary>
     public bool Dynamic;
+
+    /// <summary>
+    /// Asleep in Box2D and in vertical physics, and just where it was. BEPU holds it still and it is not read again until
+    /// something wakes it.
+    /// </summary>
+    public bool AtRest;
 
     /// <summary>The velocity the game wants this tick.</summary>
     public Vector2 Wanted;

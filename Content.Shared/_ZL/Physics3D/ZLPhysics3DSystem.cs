@@ -107,6 +107,11 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
 
     public int WorldCount => _worlds.Count;
 
+    public int BodyCount => Bodies.Count;
+
+    /// <summary>How many times a body was read from the game into BEPU. One at rest is not.</summary>
+    public int LoadCount { get; internal set; }
+
     internal void Step(float frameTime)
     {
         foreach (var world in _worlds.Values)
@@ -248,6 +253,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
             return CollisionRules.GetCollisionRuleDefault(a, b);
 
         var collide = first.Map == second.Map
+            && !(first.AtRest && second.AtRest)
             && first.Hard && second.Hard
             && ((first.Mask & second.Layer) != 0 || (second.Mask & first.Layer) != 0)
             && !(first.BodyType == BodyType.KinematicController && second.BodyType == BodyType.KinematicController);
@@ -264,7 +270,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         if (first is not (ZLStaticChunk or ZLStaticPiece) && second is not (ZLStaticChunk or ZLStaticPiece))
             return null;
 
-        var collide = (first as ZLBody3DState ?? second as ZLBody3DState) is { Hard: true, Dynamic: true } body
+        var collide = (first as ZLBody3DState ?? second as ZLBody3DState) is { Hard: true, Dynamic: true, AtRest: false } body
                       && (first is ZLBody3DState ? second : first) switch
                       {
                           ZLStaticChunk chunk => ZLStaticGeometrySystem.SharesFrame(body, chunk),
