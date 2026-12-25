@@ -1,0 +1,39 @@
+using Robust.Shared.Map;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Dynamics.Contacts;
+using System.Numerics;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+
+namespace Content.Shared.ZL.Physics3D;
+
+/// <summary>One 3D body's BEPU entity and what was carried over from the last tick. Never networked.</summary>
+public sealed class ZLBody3DState
+{
+    public required Cylinder Entity;
+
+    public MapId Map;
+
+    /// <summary>Box2D's collision bits over the body's hard fixtures. BEPU collides the pairs Box2D would.</summary>
+    public int Layer;
+    public int Mask;
+    public bool Hard;
+    public BodyType BodyType;
+
+    /// <summary>Height of the bottom above the level's floor, in metres.</summary>
+    public float Bottom;
+    public float Height;
+
+    /// <summary>BEPU owns this body's motion on this side.</summary>
+    public bool Dynamic;
+
+    /// <summary>The velocity the game wants this tick.</summary>
+    public Vector2 Wanted;
+
+    public int HeightBand = int.MinValue;
+
+    /// <summary>A hit was reported to this body this tick, so a handler may have changed its velocity.</summary>
+    public bool NewContact;
+
+    /// <summary>Contacts already touching before this tick. They report nothing new.</summary>
+    public readonly HashSet<Contact> Resting = new();
+}

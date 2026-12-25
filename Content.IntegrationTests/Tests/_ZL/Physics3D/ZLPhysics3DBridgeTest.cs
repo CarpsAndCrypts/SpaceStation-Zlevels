@@ -8,6 +8,7 @@ using Content.Shared.Throwing;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.ZL;
 using Content.Shared.ZL.Core;
+using Content.Shared.ZL.Physics3D;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
 using Robust.Shared.Serialization.Manager.Attributes;
@@ -57,6 +58,42 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
   components:
   - type: Physics
     bodyType: Static
+
+- type: entity
+  parent: ZLTestBody3D
+  id: ZLTestHeavyBody3D
+  components:
+  - type: ZLPhysicsBody3D
+    mass: 1000
+
+- type: entity
+  id: ZLTestPlainPad
+  components:
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeCircle
+          radius: 0.35
+        hard: false
+        mask: [ MobMask ]
+        layer: [ MobLayer, Impassable ]
+  - type: ZLTestHit
+    pushOther: 0, 5
+
+- type: entity
+  id: ZLTestPlainWall
+  components:
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeCircle
+          radius: 0.35
+        mask: [ MobMask ]
+        layer: [ MobLayer, Impassable ]
 
 - type: entity
   parent: ZLTestBody3D
@@ -162,6 +199,18 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
 
     private Vector2 Position(EntityUid uid) => Transforms.GetWorldPosition(uid);
 
+    /// <summary>So that no test can pass on Box2D alone.</summary>
+    private async Task AssertSimulated(params EntityUid[] uids)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var uid in uids)
+            {
+                Assert.That(SEntMan.System<ZLPhysics3DSystem>().IsSimulated(uid), $"{uid} is in the 3D world.");
+            }
+        });
+    }
+
     private float Damage(EntityUid uid)
     {
         return SEntMan.System<DamageableSystem>().GetTotalDamage(uid).Float();
@@ -183,6 +232,8 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
             SEntMan.System<ThrowingSystem>().TryThrow(item, new Vector2(3f, 0f), 10f);
             SEntMan.System<SharedGunSystem>().ShootProjectile(shot, new Vector2(1f, 0f), Vector2.Zero, null, speed: 10f);
         });
+        await RunTicksSync(1);
+        await AssertSimulated(target, other, item);
         await RunTicksSync(40);
 
         await Server.WaitAssertion(() =>
@@ -208,6 +259,8 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
             SEntMan.GetComponent<ZLZPhysicsComponent>(mover).LocalPosition = 0.8f;
             Push(mover, 5f);
         });
+        await RunTicksSync(1);
+        await AssertSimulated(mover, post);
         await RunTicksSync(30);
 
         await Server.WaitAssertion(() =>
@@ -243,6 +296,8 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
             b = Spawn("ZLTestBody3D", 1f);
         });
 
+        await RunTicksSync(1);
+        await AssertSimulated(a, b);
         var gaps = new List<float>();
         for (var i = 0; i < 90; i++)
         {
@@ -279,6 +334,8 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
         await RunUntilSynced();
 
         await Server.WaitPost(() => Push(player, 3f));
+        await RunTicksSync(1);
+        await AssertSimulated(player);
         await RunTicksSync(60);
 
         var client = CEntMan.GetEntity(SEntMan.GetNetEntity(player));
@@ -312,6 +369,8 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
             a = Spawn("ZLTestPushedBody3D", 0f);
             Push(a, 5f);
         });
+        await RunTicksSync(1);
+        await AssertSimulated(a);
         await RunTicksSync(15);
 
         await Server.WaitAssertion(() =>
@@ -321,21 +380,139 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
         });
     }
 
+    /// <summary>
+    /// Several starting distances, because which of BEPU and Box2D sees the wall first depends on where a tick lands.
+    /// </summary>
     [Test]
     public async Task HighSpeedImpactStillDamages()
+    {
+        await Start();
+        var movers = new EntityUid[5];
+
+        await Server.WaitPost(() =>
+        {
+            for (var i = 0; i < movers.Length; i++)
+            {
+                Spawn("ZLTestWallBody3D", 3f, i * 2f - 2f);
+                movers[i] = Spawn("ZLTestImpactBody3D", -0.04f * i, i * 2f - 2f);
+                Push(movers[i], 10f);
+            }
+        });
+        await RunTicksSync(1);
+        await AssertSimulated(movers);
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                for (var i = 0; i < movers.Length; i++)
+                {
+                    Assert.That(Damage(movers[i]), Is.GreaterThan(0f), $"Mover {i} was hurt.");
+                }
+            });
+        });
+    }
+
+    /// <summary>The two are equal to Box2D, so only BEPU's masses can keep the heavy one nearly still.</summary>
+    [Test]
+    public async Task BepuAloneDecidesHowBodiesBounce()
+    {
+        await Start();
+        var movers = new EntityUid[5];
+        var heavy = new EntityUid[5];
+
+        await Server.WaitPost(() =>
+        {
+            for (var i = 0; i < movers.Length; i++)
+            {
+                heavy[i] = Spawn("ZLTestHeavyBody3D", 2f, i * 2f - 2f);
+                movers[i] = Spawn("ZLTestBody3D", -0.04f * i, i * 2f - 2f);
+                Push(movers[i], 5f);
+            }
+        });
+        await RunTicksSync(1);
+        await AssertSimulated(movers);
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                for (var i = 0; i < heavy.Length; i++)
+                {
+                    var speed = SEntMan.GetComponent<PhysicsComponent>(heavy[i]).LinearVelocity.X;
+                    Assert.That(speed, Is.LessThan(0.5f), $"Heavy body {i} barely moves.");
+                    Assert.That(Hits.Count(movers[i]), Is.GreaterThan(0), $"Mover {i} hit it.");
+                }
+            });
+        });
+    }
+
+    [Test]
+    public async Task APushFromSomethingBepuDoesNotHaveSurvives()
     {
         await Start();
         EntityUid a = default;
 
         await Server.WaitPost(() =>
         {
-            Spawn("ZLTestWallBody3D", 2f);
-            a = Spawn("ZLTestImpactBody3D", 0f);
-            Push(a, 10f);
+            Spawn("ZLTestPlainPad", 1.5f);
+            a = Spawn("ZLTestBody3D", 0f);
+            Push(a, 5f);
         });
-        await RunTicksSync(20);
+        await RunTicksSync(1);
+        await AssertSimulated(a);
+        await RunTicksSync(30);
 
-        await Server.WaitAssertion(() => Assert.That(Damage(a), Is.GreaterThan(0f)));
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(a).LinearVelocity.Y, Is.GreaterThan(3f)));
+    }
+
+    [Test]
+    public async Task APushToABystanderSurvives()
+    {
+        await Start();
+        EntityUid a = default, bystander = default;
+
+        await Server.WaitPost(() =>
+        {
+            var pad = Spawn("ZLTestPlainPad", 1.5f);
+            bystander = Spawn("ZLTestBody3D", 0f, 4f);
+            SEntMan.GetComponent<ZLTestHitComponent>(pad).Bystander = bystander;
+            a = Spawn("ZLTestBody3D", 0f);
+            Push(a, 5f);
+        });
+        await RunTicksSync(1);
+        await AssertSimulated(a, bystander);
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(bystander).LinearVelocity.Y, Is.GreaterThan(3f)));
+    }
+
+    [Test]
+    public async Task SomethingBepuDoesNotHaveStillStops()
+    {
+        await Start();
+        EntityUid a = default;
+
+        await Server.WaitPost(() =>
+        {
+            Spawn("ZLTestPlainWall", 2f);
+            a = Spawn("ZLTestBody3D", 0f);
+        });
+        await RunTicksSync(1);
+        await AssertSimulated(a);
+
+        // Pushed every tick, as a walking player is.
+        for (var i = 0; i < 40; i++)
+        {
+            await Server.WaitPost(() => Push(a, 5f));
+            await RunTicksSync(1);
+        }
+
+        await Server.WaitAssertion(() => Assert.That(Position(a).X, Is.InRange(1f, 1.5f)));
     }
 }
 
@@ -345,6 +522,12 @@ public sealed partial class ZLTestHitComponent : Component
 {
     [DataField]
     public Vector2 Push;
+
+    [DataField]
+    public Vector2 PushOther;
+
+    /// <summary>Gets <see cref="PushOther"/> instead of the entity that was hit.</summary>
+    public EntityUid? Bystander;
 }
 
 public sealed partial class ZLTestHitSystem : EntitySystem
@@ -379,6 +562,14 @@ public sealed partial class ZLTestHitSystem : EntitySystem
 
         if (ent.Comp.Push != Vector2.Zero)
             _physics.SetLinearVelocity(ent, ent.Comp.Push, body: args.OurBody);
+
+        if (ent.Comp.PushOther != Vector2.Zero)
+        {
+            if (ent.Comp.Bystander is { } bystander)
+                _physics.SetLinearVelocity(bystander, ent.Comp.PushOther);
+            else
+                _physics.SetLinearVelocity(args.OtherEntity, ent.Comp.PushOther, body: args.OtherBody);
+        }
     }
 
     private void OnThrowHit(Entity<ZLTestHitComponent> ent, ref ThrowDoHitEvent args)
