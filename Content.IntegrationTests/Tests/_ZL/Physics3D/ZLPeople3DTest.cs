@@ -27,106 +27,14 @@ namespace Content.IntegrationTests.Tests.ZL.Physics3D;
 
 /// <summary>People and animals as 3D bodies, walked about by a client.</summary>
 [TestFixture]
-public sealed class ZLPeople3DTest : ZLPhysics3DLevelsTest
+public sealed class ZLPeople3DTest : ZLPeopleTest
 {
     private const float TableTop = 1f;
 
-    public override PoolSettings PoolSettings => new() { Connected = true };
-
-    private EntityUid OnClient(EntityUid server) => CEntMan.GetEntity(SEntMan.GetNetEntity(server));
-
-    private async Task<EntityUid> Start(
-        int lead,
-        bool physics3D = true,
-        int level = 0,
-        int x = 0,
-        int y = 0,
-        string id = "MobHuman")
-    {
-        await base.Start(physics3D: physics3D);
-        EntityUid player = default;
-        await Server.WaitPost(() =>
-        {
-            player = Spawn(id, level, x, y);
-
-            // There is no air here, and what that does to them is blunt damage too.
-            SEntMan.RemoveComponent<BarotraumaComponent>(player);
-            Server.PlayerMan.SetAttachedEntity(Pair.Player!, player);
-        });
-        await RunUntilSynced();
-        await OverrideCVar(Side.Client, CVars.NetPredictTickBias, lead + 1);
-        await RunTicksSync(15);
-        return player;
-    }
-
-    private async Task Hold(EntityUid player, BoundKeyFunction key, BoundKeyState state = BoundKeyState.Down)
-    {
-        var client = OnClient(player);
-        await Client.WaitPost(() =>
-        {
-            var message = new ClientFullInputCmdMessage(
-                Client.Timing.CurTick,
-                Client.Timing.TickFraction,
-                Client.ResolveDependency<IInputManager>().NetworkBindMap.KeyFunctionID(key))
-            {
-                State = state,
-                Coordinates = CEntMan.GetComponent<TransformComponent>(client).Coordinates,
-            };
-            CEntMan.System<Robust.Client.GameObjects.InputSystem>().HandleInputCommand(Client.Session, key, message);
-        });
-    }
-
-    private async Task Walk(EntityUid player, BoundKeyFunction key, int ticks)
-    {
-        await Hold(player, key);
-        await RunTicksSync(ticks);
-        await Hold(player, key, BoundKeyState.Up);
-        await RunTicksSync(20);
-    }
-
-    private Vector3 At(EntityUid uid)
-    {
-        var position = Transforms.GetWorldPosition(uid);
-        return new Vector3(position.X, position.Y, Height(uid));
-    }
-
-    private Vector3 ClientAt(EntityUid server)
-    {
-        var client = OnClient(server);
-        var xform = CEntMan.GetComponent<TransformComponent>(client);
-        var position = CEntMan.System<SharedTransformSystem>().GetWorldPosition(xform);
-        var level = CEntMan.GetComponent<ZLZMapComponent>(xform.MapUid!.Value).Depth;
-        var height = CEntMan.GetComponent<ZLZPhysicsComponent>(client).LocalPosition;
-        return new Vector3(position.X, position.Y, (level + height) * ZLPhysics3DSystem.LevelHeight);
-    }
-
-    private async Task AssertAgree(EntityUid player, float within = 0.05f)
-    {
-        var server = Vector3.Zero;
-        var client = Vector3.Zero;
-        await Server.WaitPost(() => server = At(player));
-        await Client.WaitPost(() => client = ClientAt(player));
-        Assert.That(Vector3.Distance(server, client), Is.LessThan(within), $"Server {server}, client {client}");
-    }
-
-    private float Blunt(EntityUid uid)
-    {
-        return SEntMan.System<DamageableSystem>().GetAllDamage(uid).DamageDict.TryGetValue("Blunt", out var blunt)
-            ? blunt.Float()
-            : 0f;
-    }
-
-    private bool IsDown(EntityUid uid) => SEntMan.System<StandingStateSystem>().IsDown(uid);
-
-    private void KnockDown(EntityUid uid, float seconds)
-    {
-        Assert.That(SEntMan.System<SharedStunSystem>().TryKnockdown(uid, TimeSpan.FromSeconds(seconds), force: true));
-    }
-
-    [TestCase("MobHuman", 1.2f)]
+    [TestCase("MobHuman", 1f)]
     [TestCase("MobMouse", 0.8f)]
     [TestCase("MobCorgi", 0.8f)]
-    [TestCase("PlayerBorgBattery", 1.2f)]
+    [TestCase("PlayerBorgBattery", 1f)]
     public async Task ItIsABody(string id, float height)
     {
         await base.Start();

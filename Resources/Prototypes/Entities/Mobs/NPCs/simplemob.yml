@@ -10,6 +10,7 @@
   components:
   - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
     height: 0.8
+  - type: ZLJumper # SpaceStation-Zlevels: jumps with a key
   - type: Reactive
     groups:
       Flammable: [Touch]

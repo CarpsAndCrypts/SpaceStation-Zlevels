@@ -235,7 +235,8 @@
   id: BaseBorgChassis
   components:
   - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
-    height: 1.2
+    height: 1
+  - type: ZLJumper # SpaceStation-Zlevels: jumps with a key
   - type: IonStormTarget
   - type: Destructible
     generateOverkillThreshold: false

@@ -50,6 +50,10 @@ public sealed partial class ZLLedgeGraceSystem : EntitySystem
         if (_graceQuery.HasComp(ent))
             return;
 
+        // One in the air has left its floor already. Held up now it would go on rising.
+        if (zPhysics.Velocity > 0f || zPhysics.LocalPosition > ZLSharedZLevelsSystem.AirborneHeightThreshold)
+            return;
+
         var seconds = _cfg.GetCVar(ZLCVars.LedgeGrace);
         if (seconds <= 0f || _thrownQuery.HasComp(ent) || _mobState.IsIncapacitated(ent, ent.Comp))
             return;
