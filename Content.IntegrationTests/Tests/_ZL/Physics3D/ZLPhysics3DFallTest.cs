@@ -396,6 +396,71 @@ public sealed class ZLPhysics3DFallTest : ZLPhysics3DLevelsTest
         });
     }
 
+    /// <summary>One falls onto another that is itself falling, down a hole from the level above.</summary>
+    [Test]
+    public async Task MeetingInTheAirIsNotALanding()
+    {
+        await Start();
+        EntityUid lower = default, upper = default;
+        await Server.WaitPost(() =>
+        {
+            Open(1, 0, 0);
+            lower = Spawn("ZLTestFallingCrate", 1, 0, 0, 0.3f);
+            upper = Spawn("ZLTestFallingCrate", 1, 0, 0, 0.8f);
+            Levels.SetZVelocity(lower, -1f);
+            Levels.SetZVelocity(upper, -6f);
+        });
+
+        var met = false;
+        for (var tick = 0; tick < 120; tick++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitAssertion(() =>
+            {
+                var gap = Height(upper) - Height(lower) - 1f;
+                if (Log(lower).Hits.Count > 0)
+                    return;
+
+                met |= gap < 0.1f;
+                Assert.That(Log(upper).Hits, Is.Empty, $"Tick {tick}: it is {Height(upper)} up, on one that has not landed.");
+                Assert.That(Log(lower).Ceilings + Log(upper).Ceilings, Is.Zero);
+            });
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(met, "They met on the way.");
+            Assert.That(Log(lower).Hits, Has.Count.EqualTo(1));
+            Assert.That(Log(upper).Hits, Has.Count.EqualTo(1));
+            Assert.That(Height(lower), Is.EqualTo(0f).Within(0.05f));
+            Assert.That(Height(upper), Is.EqualTo(1f).Within(0.06f));
+        });
+    }
+
+    [Test]
+    public async Task AFallingStackLandsOnce()
+    {
+        await Start();
+        EntityUid lower = default, upper = default;
+        await Server.WaitPost(() =>
+        {
+            Open(1, 0, 0);
+            lower = Spawn("ZLTestFallingCrate", 1, 0, 0, 0.1f);
+            upper = Spawn("ZLTestFallingCrate", 1, 0, 0, 0.5f);
+        });
+        await RunTicksSync(200);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Log(lower).Hits, Has.Count.EqualTo(1));
+            Assert.That(Log(upper).Hits, Has.Count.EqualTo(1));
+            Assert.That(Log(lower).Ceilings + Log(upper).Ceilings, Is.Zero);
+            Assert.That(Height(lower), Is.EqualTo(0f).Within(0.05f));
+            Assert.That(Height(upper), Is.EqualTo(1f).Within(0.06f));
+            Assert.That(Levels.IsAwake(lower) || Levels.IsAwake(upper), Is.False, "Both are at rest.");
+        });
+    }
+
     [TestCase("tile")]
     [TestCase("table")]
     [TestCase("crate")]

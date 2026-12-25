@@ -62,6 +62,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     private const float PredictedReach = 5f;
 
     private readonly List<EntityUid> _gone = new();
+    private readonly List<ZLBody3DState> _stepped = new();
     private readonly HashSet<EntityUid> _seen = new();
     private readonly List<EntityUid> _refilter = new();
 
@@ -293,6 +294,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         if (!state.AtRest)
         {
             state.AtRest = true;
+            state.Carried = true;
             state.Vertical = null;
             if (state.Dynamic)
                 state.Entity.BecomeKinematic();
@@ -539,9 +541,22 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         _worlds.Step(frameTime);
 
-        foreach (var (uid, state) in _worlds.Bodies)
+        // From the lowest up, so that what a body stands on is known to be carried before the body is asked about.
+        _stepped.Clear();
+        foreach (var state in _worlds.Bodies.Values)
         {
-            if (!state.Dynamic || state.AtRest || TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var physics))
+            if (state is { Dynamic: true, AtRest: false })
+                _stepped.Add(state);
+            else
+                state.Carried = true;
+        }
+
+        _stepped.Sort(static (a, b) => a.Bottom.CompareTo(b.Bottom));
+
+        foreach (var state in _stepped)
+        {
+            var uid = state.Owner;
+            if (TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var physics))
                 continue;
 
             var result = Rebound(uid, state, out var supported, out var hitCeiling);
@@ -611,7 +626,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// would stay on the body, and lets one that it stops just short of a wall lose its bounce. So the speed away from each
     /// wall is worked out here, from the speed the body came with.
     /// </summary>
-    /// <param name="supported">Something under the body carries it.</param>
+    /// <param name="supported">Something under the body carries it, other than its level's floor.</param>
     /// <param name="hitCeiling">Something over the body stopped it.</param>
     private BepuMath.Vector3 Rebound(EntityUid uid, ZLBody3DState state, out bool supported, out bool hitCeiling)
     {
@@ -638,6 +653,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 // Vertical physics makes the landing or the bounce of these.
                 if (MathF.Abs(normal.Z) > Upright)
                 {
+                    // Of two that meet in the air BEPU says how each goes on.
+                    if (other is ZLBody3DState { Carried: false })
+                        continue;
+
                     supported |= normal.Z > 0f && state.Given.Z <= 0f;
                     hitCeiling |= normal.Z < 0f && state.Given.Z > 0f;
 
@@ -667,7 +686,18 @@ public sealed partial class ZLPhysics3DController : VirtualController
             }
         }
 
+        state.Carried = supported || IsOnGround(uid, state);
         return velocity;
+    }
+
+    /// <summary>Whether the step took a body down to the ground vertical physics has for it.</summary>
+    private bool IsOnGround(EntityUid uid, ZLBody3DState state)
+    {
+        if (!_zPhysicsQuery.TryComp(uid, out var height))
+            return true;
+
+        var moved = state.Entity.Position.Z - state.Height / 2f - state.Bottom;
+        return height.LocalPosition - height.CachedGroundHeight + moved / ZLPhysics3DSystem.LevelHeight < HeightStep;
     }
 
     /// <summary>

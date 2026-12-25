@@ -45,6 +45,12 @@ public sealed class ZLBody3DState
     /// <summary>The height Box2D last chose its contacts by.</summary>
     public float FilteredBottom = float.NaN;
 
+    /// <summary>
+    /// It rests on a floor, on something anchored, or on a body that does. Falling on one that is itself in the air is
+    /// no landing.
+    /// </summary>
+    public bool Carried;
+
     /// <summary>What this step did to the body's height, until vertical physics takes it.</summary>
     public ZLVerticalResult? Vertical;
 
