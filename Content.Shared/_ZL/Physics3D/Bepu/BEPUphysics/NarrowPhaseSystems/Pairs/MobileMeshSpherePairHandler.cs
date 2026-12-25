@@ -1,0 +1,25 @@
+#undef WINDOWS
+// Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
+#nullable disable
+#pragma warning disable
+using BEPUphysics.CollisionTests.Manifolds;
+
+namespace BEPUphysics.NarrowPhaseSystems.Pairs
+{
+    using BEPUphysics.CollisionTests.Manifolds;
+    ///<summary>
+    /// Handles a mobile mesh-sphere collision pair.
+    ///</summary>
+    public class MobileMeshSpherePairHandler : MobileMeshPairHandler
+    {
+        MobileMeshSphereContactManifold contactManifold = new MobileMeshSphereContactManifold();
+        protected internal override MobileMeshContactManifold MeshManifold
+        {
+            get { return contactManifold; }
+        }
+
+
+
+    }
+
+}

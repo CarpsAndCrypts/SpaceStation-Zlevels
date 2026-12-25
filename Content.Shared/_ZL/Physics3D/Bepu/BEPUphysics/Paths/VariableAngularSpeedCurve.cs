@@ -1,0 +1,48 @@
+#undef WINDOWS
+// Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
+#nullable disable
+#pragma warning disable
+using BEPUutilities;
+
+
+namespace BEPUphysics.Paths
+{
+    using BEPUutilities;
+    /// <summary>
+    /// Wraps a curve that is traveled along with arbitrary defined angular speed.
+    /// </summary>
+    /// <remarks>
+    /// The speed curve should be designed with the wrapped curve's times in mind.
+    /// Speeds will be sampled based on the wrapped curve's interval.</remarks>
+    public class VariableAngularSpeedCurve : VariableSpeedCurve<Quaternion>
+    {
+        /// <summary>
+        /// Constructs a new variable speed curve.
+        /// </summary>
+        /// <param name="speedCurve">Curve defining speeds to use.</param>
+        /// <param name="curve">Curve to wrap.</param>
+        public VariableAngularSpeedCurve(Path<float> speedCurve, Curve<Quaternion> curve)
+            : base(speedCurve, curve)
+        {
+        }
+
+        /// <summary>
+        /// Constructs a new variable speed curve.
+        /// </summary>
+        /// <param name="speedCurve">Curve defining speeds to use.</param>
+        /// <param name="curve">Curve to wrap.</param>
+        /// <param name="sampleCount">Number of samples to use when constructing the wrapper curve.
+        /// More samples increases the accuracy of the speed requirement at the cost of performance.</param>
+        public VariableAngularSpeedCurve(Path<float> speedCurve, Curve<Quaternion> curve, int sampleCount)
+            : base(speedCurve, curve, sampleCount)
+        {
+        }
+
+        protected override float GetDistance(Quaternion start, Quaternion end)
+        {
+            Quaternion.Conjugate(ref end, out end);
+            Quaternion.Multiply(ref end, ref start, out end);
+            return Quaternion.GetAngleFromQuaternion(ref end);
+        }
+    }
+}
