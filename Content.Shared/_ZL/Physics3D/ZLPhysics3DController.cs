@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Shared.Friction;
 using Content.Shared.Physics.Controllers;
 using Content.Shared.ZL.Core;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
 using Robust.Shared.Containers;
@@ -32,12 +33,6 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
     /// <summary>How much a body's height changes before Box2D is asked again what it meets, in metres.</summary>
     private const float HeightStep = 0.01f;
-
-    /// <summary>How much lower a body on an edge is loaded, in metres.</summary>
-    private const float EdgeProbe = 0.03f;
-
-    /// <summary>A body this little under its level's floor, in levels, rests on the edge of it and has not fallen.</summary>
-    private const float EdgeSink = 0.05f;
 
     /// <summary>What hits a wall slower than this does not bounce, in m/s.</summary>
     private const float BounceSpeed = 1f;
@@ -88,13 +83,22 @@ public sealed partial class ZLPhysics3DController : VirtualController
     }
 
     /// <summary>What a body stood on may be gone.</summary>
-    private void OnRebuilt(Box2 bounds, EntityUid map)
+    private void OnRebuilt(IReadOnlyList<(Space World, Box2 Bounds)> areas)
     {
-        var world = _worlds.GetWorld(map);
         foreach (var (uid, state) in _worlds.Bodies)
         {
-            if (state.World == world && bounds.Contains(new Vector2(state.Entity.Position.X, state.Entity.Position.Y)))
+            if (_levels.IsAwake(uid))
+                continue;
+
+            var position = new Vector2(state.Entity.Position.X, state.Entity.Position.Y);
+            foreach (var (world, bounds) in areas)
+            {
+                if (state.World != world || !bounds.Contains(position))
+                    continue;
+
                 _levels.WakeBody(uid);
+                break;
+            }
         }
     }
 
@@ -106,7 +110,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         if (_worlds.Bodies.TryGetValue(supporter, out var other)
             && other.World == state.World
-            && (other.Entity.Position - state.SupporterPosition).Length() < HeightStep)
+            && other.Parent == state.SupporterParent
+            && (other.LoadedLocal - state.SupporterLocal).Length() < HeightStep
+            && MathF.Abs(other.Bottom + other.Height - state.SupporterTop) < HeightStep)
             return;
 
         state.Supporter = null;
@@ -120,7 +126,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         _seen.Clear();
         _worlds.Solving = true;
 
-        // Heights count only while this is on, so every pair is looked at again when that changes.
+        // Heights and what stands on what count only while this is on, so all of it is looked at again when that changes.
         if (_wasEnabled != _worlds.Enabled)
         {
             _wasEnabled = _worlds.Enabled;
@@ -128,6 +134,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             while (all.MoveNext(out var uid, out _))
             {
                 _refilter.Add(uid);
+                _levels.WakeBody(uid);
             }
         }
 
@@ -141,7 +148,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 if (!CanTake(uid, physics, xform))
                     continue;
 
-                if (_worlds.Bodies.TryGetValue(uid, out var known) && StaysAtRest((uid, body3D), known, physics, xform))
+                if (_worlds.Bodies.TryGetValue(uid, out var known) && StaysAtRest((uid, body3D), known, physics, xform, prediction))
                 {
                     _seen.Add(uid);
                     continue;
@@ -212,34 +219,52 @@ public sealed partial class ZLPhysics3DController : VirtualController
                && !_containers.IsEntityOrParentInContainer(uid);
     }
 
-    /// <summary>Whether a body is asleep and nothing about it has changed since it was last read.</summary>
+    /// <summary>Whether BEPU moves a body on this side. A client moves only what it predicts.</summary>
+    private static bool IsOurs(PhysicsComponent physics, bool prediction)
+    {
+        return physics.BodyType is BodyType.Dynamic or BodyType.KinematicController && (!prediction || physics.Predict);
+    }
+
+    /// <summary>
+    /// Whether a body is asleep and nothing about it has changed since it was last read. A grid that moves takes it along.
+    /// </summary>
     private bool StaysAtRest(
         Entity<ZLPhysicsBody3DComponent> ent,
         ZLBody3DState state,
         PhysicsComponent physics,
-        TransformComponent xform)
+        TransformComponent xform,
+        bool prediction)
     {
-        if (!state.Dynamic
+        if (state.Dynamic != IsOurs(physics, prediction)
             || physics.Awake
             || _levels.IsAwake(ent)
             || xform.MapUid is not { } map
             || xform.ParentUid != state.Parent
             || state.World != _worlds.GetWorld(map)
-            || _xforms.GetWorldPosition(xform) != state.LoadedWorld
+            || xform.LocalPosition != state.LoadedLocal
             || _worlds.BottomOf(ent) != state.Bottom
             || physics.BodyType != state.BodyType
             || physics.CollisionLayer != state.AllLayers
             || physics.CollisionMask != state.AllMasks
             || ent.Comp.Height != state.Height
-            || ent.Comp.Mass != state.Mass)
+            || state.Dynamic && ent.Comp.Mass != state.Mass)
             return false;
 
         if (!state.AtRest)
         {
             state.AtRest = true;
             state.Vertical = null;
-            state.Entity.BecomeKinematic();
+            if (state.Dynamic)
+                state.Entity.BecomeKinematic();
+
             state.Entity.LinearVelocity = new BepuMath.Vector3();
+        }
+
+        var position = _xforms.GetWorldPosition(xform);
+        if (position != state.LoadedWorld)
+        {
+            state.LoadedWorld = position;
+            state.Entity.Position = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
         }
 
         state.NewContact = false;
@@ -304,23 +329,12 @@ public sealed partial class ZLPhysics3DController : VirtualController
             _refilter.Add(ent);
         }
 
-        if (!_geometry.ReachesIntoCeiling(map, bottom, state.Height))
-            state.InCeiling = false;
-        else if (!(MathF.Abs(bottom - state.LeftAt) < EdgeSink))
-            state.InCeiling = true;
-
-        state.LeftAt = bottom;
-        state.OnSlope = _zPhysicsQuery.TryComp(ent, out var height)
-                        && (height.InStairwell || height.CachedStickyGround || height.CachedGroundHeight % 1f != 0f);
-
         state.Entity.Material.Bounciness = ent.Comp.Restitution;
         state.Entity.Material.KineticFriction = ent.Comp.Friction;
         state.Entity.Material.StaticFriction = ent.Comp.Friction;
 
-        var movable = physics.BodyType is BodyType.Dynamic or BodyType.KinematicController;
-        var dynamic = movable && (!prediction || physics.Predict);
-
-        if (dynamic != state.Dynamic || dynamic && (state.AtRest || state.Mass != ent.Comp.Mass))
+        var dynamic = IsOurs(physics, prediction);
+        if (dynamic != state.Dynamic || state.AtRest || dynamic && state.Mass != ent.Comp.Mass)
         {
             state.Dynamic = dynamic;
             state.Mass = ent.Comp.Mass;
@@ -336,8 +350,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             }
         }
 
-        var lowered = state.OnEdge ? EdgeProbe : 0f;
-        var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom - lowered + state.Height / 2f);
+        var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
         if (moved || !((state.Entity.Position - centre).LengthSquared() <= 1e-8f))
             state.Entity.Position = centre;
 
@@ -461,7 +474,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 if (!physics.Awake && !_levels.IsAwake(uid))
                     continue;
 
-                SetDynamic(state);
+                if (state.Dynamic)
+                    SetDynamic(state);
+                else
+                    state.AtRest = false;
             }
 
             var velocity = state.Dynamic ? GetVelocity(uid, state, physics, frameTime) : physics.LinearVelocity;
@@ -505,10 +521,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 continue;
 
             if (FallsHere(uid, state, out var height))
-            {
                 state.Vertical = GetVertical(state, height, result.Z, supported, hitCeiling);
-                state.LeftAt = state.Bottom + (state.Vertical.Value.Height - height.LocalPosition) * ZLPhysics3DSystem.LevelHeight;
-            }
 
             // Against anything BEPU does not have, a player say, Box2D's result stands.
             if (TouchesHard(uid, state, outsidersOnly: true))
@@ -541,16 +554,13 @@ public sealed partial class ZLPhysics3DController : VirtualController
     {
         // By how much it moved, so that a height a hit handler gave it stands.
         var moved = state.Entity.Position.Z - state.Height / 2f - state.Bottom;
-        var local = height.LocalPosition + moved / ZLPhysics3DSystem.LevelHeight;
 
-        // A body over a hole stops level with the floor for a step, or it would be past the edge before BEPU sees it, and
-        // stays there while the edge holds it.
-        state.OnEdge = height.CachedGroundHeight < 0f
-                       && (supported
-                           ? state.OnEdge || local is < 0f and > -EdgeSink
-                           : !state.OnEdge && height.LocalPosition > 0f && local < 0f);
-        if (state.OnEdge)
-            local = 0f;
+        // The ground puts the lowest of a stack back each step after BEPU pressed it down, which BEPU knows nothing of, so
+        // the ones on it would sink into it. They stay just deep enough to go on touching.
+        if (supported && state.Supporter != null)
+            moved = MathF.Max(moved, state.SupporterTop - HeightStep - state.Bottom);
+
+        var local = height.LocalPosition + moved / ZLPhysics3DSystem.LevelHeight;
 
         var velocity = (supported || hitCeiling ? state.Given.Z : rise) / ZLPhysics3DSystem.LevelHeight;
         return new ZLVerticalResult(velocity, local, supported, hitCeiling);
@@ -594,7 +604,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
                     if (normal.Z > 0f && other is ZLBody3DState under)
                     {
                         state.Supporter = under.Owner;
-                        state.SupporterPosition = under.Entity.Position;
+                        state.SupporterParent = under.Parent;
+                        state.SupporterLocal = under.LoadedLocal;
+                        state.SupporterTop = under.Bottom + under.Height;
                     }
 
                     continue;

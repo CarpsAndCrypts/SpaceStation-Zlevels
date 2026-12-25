@@ -319,6 +319,44 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
     }
 
     [Test]
+    public async Task AClientLeavesBodiesAtRestAlone()
+    {
+        await Start();
+        EntityUid body = default, other = default;
+        await Server.WaitPost(() =>
+        {
+            body = Spawn("ZLTestBody3D", 0f);
+            other = Spawn("ZLTestBody3D", 2f);
+            Server.PlayerMan.SetAttachedEntity(Pair.Player!, body);
+        });
+        await RunUntilSynced();
+        await RunTicksSync(200);
+
+        var loads = 0;
+        await Client.WaitPost(() => loads = CEntMan.System<ZLPhysics3DSystem>().LoadCount);
+        await RunTicksSync(30);
+        await Client.WaitAssertion(() =>
+        {
+            var worlds = CEntMan.System<ZLPhysics3DSystem>();
+            Assert.That(worlds.BodyCount, Is.EqualTo(2));
+            Assert.That(worlds.LoadCount - loads, Is.Zero);
+        });
+
+        await Server.WaitPost(() => Push(other, 3f));
+        await RunTicksSync(5);
+        await Client.WaitAssertion(() =>
+        {
+            var client = CEntMan.GetEntity(SEntMan.GetNetEntity(other));
+            var world = CEntMan.System<ZLPhysics3DSystem>().WorldOf(client)!;
+            Assert.That(CEntMan.GetComponent<PhysicsComponent>(client).LinearVelocity.X, Is.GreaterThan(1f));
+            foreach (var entity in world.Entities)
+            {
+                Assert.That(entity.IsDynamic, Is.False, "The client does not take over what it does not predict.");
+            }
+        });
+    }
+
+    [Test]
     public async Task ThePredictedClientAgreesWithTheServer()
     {
         await Start();

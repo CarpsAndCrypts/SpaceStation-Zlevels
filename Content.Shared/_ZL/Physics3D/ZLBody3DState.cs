@@ -45,30 +45,14 @@ public sealed class ZLBody3DState
     /// <summary>The height Box2D last chose its contacts by.</summary>
     public float FilteredBottom = float.NaN;
 
-    /// <summary>In a stairwell or on a slope, where the z-levels' own ground carries it through the floor above.</summary>
-    public bool OnSlope;
-
-    /// <summary>
-    /// Something put the body where its top is inside the floor above. BEPU would push it out through that floor, so it
-    /// meets none until it is clear.
-    /// </summary>
-    public bool InCeiling;
-
-    /// <summary>The height the last step left it at, to notice it being put somewhere else.</summary>
-    public float LeftAt = float.NaN;
-
-    /// <summary>
-    /// Over a hole and level with the floor round it, which may hold it by its edge. BEPU sees only what overlaps, so the
-    /// body is loaded a little lower than it is.
-    /// </summary>
-    public bool OnEdge;
-
     /// <summary>What this step did to the body's height, until vertical physics takes it.</summary>
     public ZLVerticalResult? Vertical;
 
-    /// <summary>The 3D body it stands on and where that was, to notice it leave.</summary>
+    /// <summary>The 3D body it stands on and where that was on its own parent, to notice it leave.</summary>
     public EntityUid? Supporter;
-    public Bepu.BEPUutilities.Vector3 SupporterPosition;
+    public EntityUid SupporterParent;
+    public Vector2 SupporterLocal;
+    public float SupporterTop;
 
     /// <summary>What <see cref="Entity"/> was last given, to notice a change on the component.</summary>
     public float Mass;
@@ -77,7 +61,7 @@ public sealed class ZLBody3DState
     public bool Dynamic;
 
     /// <summary>
-    /// Asleep in Box2D and in vertical physics, and just where it was. BEPU holds it still and it is not read again until
+    /// Asleep in Box2D and in vertical physics, and just where it was on its parent. BEPU holds it still and it is not read again until
     /// something wakes it.
     /// </summary>
     public bool AtRest;

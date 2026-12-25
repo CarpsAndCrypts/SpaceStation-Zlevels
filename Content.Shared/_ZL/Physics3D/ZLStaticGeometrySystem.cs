@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared.Physics;
 using Content.Shared.ZL.Core;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
@@ -37,7 +38,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
     /// <summary>
     /// How far a slab's top is under its level. The z-levels' own ground holds a body whose middle is over a floor, so it
-    /// does not catch on the seams between slabs. The slab is for what hangs over an edge, and for ceilings.
+    /// does not catch on the seams between slabs. The slab is only a ceiling.
     /// </summary>
     private const float SlabDrop = 0.01f;
 
@@ -63,14 +64,19 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     private readonly Dictionary<(EntityUid Grid, Vector2i Index), ZLStaticChunk> _chunks = new();
     private readonly Dictionary<EntityUid, ZLStaticChunk> _owners = new();
 
-    /// <summary>What changed since the last step, as a place on a grid.</summary>
-    private readonly List<(EntityUid Grid, Box2 Bounds)> _changed = new();
+    /// <summary>
+    /// Where something changed since the last step, in the grid's terms. One area for each chunk, as an explosion or a
+    /// grid that loads changes thousands of tiles at once.
+    /// </summary>
+    private readonly Dictionary<(EntityUid Grid, Vector2i Index), Box2> _changed = new();
+
+    private readonly List<(Space World, Box2 Bounds)> _areas = new();
 
     private readonly List<ZLStaticChunk> _scratch = new();
     private List<Entity<MapGridComponent>> _grids = new();
 
-    /// <summary>Raised after colliders near a place changed, with its bounds in the world and its map.</summary>
-    public event Action<Box2, EntityUid>? Rebuilt;
+    /// <summary>Raised at most once a step, with the places where colliders changed.</summary>
+    public event Action<IReadOnlyList<(Space World, Box2 Bounds)>>? Rebuilt;
 
     public int ChunkCount => _chunks.Count;
 
@@ -141,12 +147,6 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     internal static bool SharesFrame(ZLBody3DState body, ZLStaticChunk chunk)
     {
         return body.Frame == chunk.Frame || body.FrameStill && chunk.Still;
-    }
-
-    /// <summary>Whether a body on this map has its top in the floor of the level above.</summary>
-    internal bool ReachesIntoCeiling(EntityUid map, float bottom, float height)
-    {
-        return bottom + height > LevelBottom(map) + ZLPhysics3DSystem.LevelHeight - SlabThickness;
     }
 
     /// <summary>The ship that a grid is a deck of, or the grid itself, and whether it is standing still.</summary>
@@ -230,13 +230,22 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
         _scratch.Clear();
 
-        foreach (var (grid, bounds) in _changed)
+        if (_changed.Count == 0)
+            return;
+
+        _areas.Clear();
+        foreach (var ((grid, _), bounds) in _changed)
         {
-            if (!TerminatingOrDeleted(grid) && _xformQuery.Comp(grid).MapUid is { } map)
-                Rebuilt?.Invoke(_xforms.GetWorldMatrix(grid).TransformBox(bounds), map);
+            if (!TerminatingOrDeleted(grid)
+                && _xformQuery.Comp(grid).MapUid is { } map
+                && _worlds.FindWorld(map) is { } world)
+                _areas.Add((world, _xforms.GetWorldMatrix(grid).TransformBox(bounds)));
         }
 
         _changed.Clear();
+
+        if (_areas.Count > 0)
+            Rebuilt?.Invoke(_areas);
     }
 
     public void Unload()
@@ -373,7 +382,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
                         (min.X + max.X) / 2f,
                         (min.Y + max.Y) / 2f,
                         -SlabDrop - SlabThickness / 2f)),
-                    new ZLStaticPiece()));
+                    new ZLStaticPiece { Chunk = chunk }));
             }
 
             foreach (var (left, right) in runs)
@@ -420,7 +429,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
                 new RigidTransform(
                     new Vector3(place.X, place.Y, centre.Z),
                     Quaternion.Concatenate(turn, Turn(xform.LocalRotation))),
-                new ZLStaticPiece { Owner = uid, Layer = fixture.CollisionLayer, Mask = fixture.CollisionMask }));
+                new ZLStaticPiece { Chunk = chunk, Owner = uid, Layer = fixture.CollisionLayer, Mask = fixture.CollisionMask }));
 
             chunk.Entities[uid] = (tile, height);
             _owners[uid] = chunk;
@@ -545,6 +554,9 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
     private void OnAnchorChanged(ref AnchorStateChangedEvent args)
     {
+        if (_worlds.BodyCount == 0 && _chunks.Count == 0)
+            return;
+
         StructureChanged(args.Entity);
 
         // One that comes loose is no longer found as anchored, and may be in no chunk that is loaded.
@@ -590,6 +602,8 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
     private void NoteChange(EntityUid gridUid, MapGridComponent grid, Vector2 place)
     {
-        _changed.Add((gridUid, Box2.CenteredAround(place, grid.TileSizeVector * 3f)));
+        var key = (gridUid, ChunkOf(new Vector2i((int) MathF.Floor(place.X / grid.TileSize), (int) MathF.Floor(place.Y / grid.TileSize))));
+        var bounds = Box2.CenteredAround(place, grid.TileSizeVector * 3f);
+        _changed[key] = _changed.TryGetValue(key, out var known) ? known.Union(bounds) : bounds;
     }
 }

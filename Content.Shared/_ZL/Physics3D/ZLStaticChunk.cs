@@ -45,7 +45,9 @@ public sealed class ZLStaticChunk
 /// <summary>One shape in a <see cref="ZLStaticChunk"/>: a floor slab, or a fixture of an anchored entity.</summary>
 public sealed class ZLStaticPiece
 {
-    /// <summary>Invalid for a floor, which everything solid collides with.</summary>
+    public required ZLStaticChunk Chunk;
+
+    /// <summary>Invalid for a floor, which is only there as the ceiling of the level under it.</summary>
     public EntityUid Owner;
     public int Layer;
     public int Mask;

@@ -84,16 +84,23 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>The world that bodies on this map belong to.</summary>
     public Space GetWorld(EntityUid map)
     {
-        var key = _zMapQuery.TryComp(map, out var level)
-                  && level.NetworkUid.IsValid()
-                  && !TerminatingOrDeleted(level.NetworkUid)
-            ? level.NetworkUid
-            : map;
-
+        var key = WorldKey(map);
         if (!_worlds.TryGetValue(key, out var world))
             _worlds.Add(key, world = new Space());
 
         return world;
+    }
+
+    /// <summary>The same, without making one.</summary>
+    internal Space? FindWorld(EntityUid map) => _worlds.GetValueOrDefault(WorldKey(map));
+
+    private EntityUid WorldKey(EntityUid map)
+    {
+        return _zMapQuery.TryComp(map, out var level)
+               && level.NetworkUid.IsValid()
+               && !TerminatingOrDeleted(level.NetworkUid)
+            ? level.NetworkUid
+            : map;
     }
 
     /// <summary>The world this entity's body is in, if BEPU has one for it.</summary>
@@ -274,11 +281,20 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
                       && (first is ZLBody3DState ? second : first) switch
                       {
                           ZLStaticChunk chunk => ZLStaticGeometrySystem.SharesFrame(body, chunk),
-                          ZLStaticPiece { Owner.Valid: false } => !body.OnSlope && !body.InCeiling,
+                          ZLStaticPiece { Owner.Valid: false } slab => IsCeiling(body, slab),
                           ZLStaticPiece piece => (body.Mask & piece.Layer) != 0 || (piece.Mask & body.Layer) != 0,
                           _ => false,
                       };
 
         return collide ? CollisionRule.Normal : CollisionRule.NoBroadPhase;
+    }
+
+    /// <summary>
+    /// Whether a floor is over a body on its way up. The z-levels' own ground holds what stands on a floor, and a body
+    /// whose middle is over a hole falls past the edge of it.
+    /// </summary>
+    private static bool IsCeiling(ZLBody3DState body, ZLStaticPiece slab)
+    {
+        return body.Given.Z > 0f && slab.Chunk.LevelBottom > body.Bottom + body.Height / 2f;
     }
 }

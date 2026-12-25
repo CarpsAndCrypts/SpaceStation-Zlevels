@@ -7,6 +7,7 @@ using Content.Server.ZL.Core;
 using Content.Shared.ZL;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -288,6 +289,81 @@ public sealed class ZLStaticGeometryTest : GameTest
         {
             Assert.That(Geometry.HasFloor(Grid, new Vector2i(1, 0)), Is.False);
             Assert.That(Geometry.HasFloor(Grid, new Vector2i(2, 0)));
+        });
+    }
+
+    [Test]
+    public async Task ManyChangesAreLookedAtOnce()
+    {
+        await Start();
+        await Server.WaitPost(() => Spawn("ZLTestBody3D", 0));
+        await RunTicksSync(2);
+
+        var raised = new List<int>();
+        var seen = new List<Box2>();
+        void Count(IReadOnlyList<(Space World, Box2 Bounds)> areas)
+        {
+            raised.Add(areas.Count);
+            foreach (var (_, bounds) in areas)
+            {
+                seen.Add(bounds);
+            }
+        }
+
+        await Server.WaitPost(() =>
+        {
+            Geometry.Rebuilt += Count;
+            for (var x = 20; x < 70; x++)
+            {
+                for (var y = 0; y < 20; y++)
+                {
+                    SetTile(Grid, x, y, Plating);
+                }
+            }
+        });
+        await RunTicksSync(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            Geometry.Rebuilt -= Count;
+            Assert.That(raised, Has.Count.EqualTo(1));
+            Assert.That(raised[0], Is.LessThanOrEqualTo(10), "A thousand tiles, by the chunk.");
+            for (var x = 20; x < 70; x++)
+            {
+                Assert.That(seen.Exists(area => area.Contains(new Vector2(x + 0.5f, 0.5f))), $"Tile {x} is in one.");
+            }
+        });
+    }
+
+    [Test]
+    public async Task NothingIsDoneWhileItIsOff()
+    {
+        await Start();
+        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, false);
+        EntityUid wall = default;
+        await Server.WaitPost(() =>
+        {
+            Spawn("ZLTestBody3D", 0);
+            wall = Spawn("WallSolid", 3);
+        });
+        await RunTicksSync(2);
+
+        var raised = 0;
+        void Count(IReadOnlyList<(Space World, Box2 Bounds)> areas) => raised++;
+        await Server.WaitPost(() =>
+        {
+            Geometry.Rebuilt += Count;
+            SEntMan.DeleteEntity(wall);
+            SetTile(Grid, 5, 0, Tile.Empty);
+        });
+        await RunTicksSync(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            Geometry.Rebuilt -= Count;
+            Assert.That(raised, Is.Zero);
+            Assert.That(Geometry.ChunkCount, Is.Zero);
+            Assert.That(Worlds.WorldCount, Is.Zero);
         });
     }
 

@@ -156,6 +156,194 @@ public sealed class ZLPhysics3DFallTest : GameTest
         Assert.That(landed[1], Is.EqualTo(landed[0]).Within(3));
     }
 
+    /// <summary>Most crates come to a hole from the side, not from above its middle.</summary>
+    [TestCase(2f)]
+    [TestCase(3f)]
+    [TestCase(5f)]
+    public async Task ACratePushedIntoAHoleMatchesTheOldStep(float speed)
+    {
+        var landed = new int[2];
+        var hits = new List<float>[2];
+
+        for (var run = 0; run < 2; run++)
+        {
+            await Start(physics3D: run == 1);
+            EntityUid body = default;
+            await Server.WaitPost(() =>
+            {
+                Open(1, 1, 0);
+                body = Spawn("ZLTestFallingCrate", 1, 0, 0);
+                Transforms.SetWorldPosition(body, new Vector2(0.95f, 0.5f));
+                Physics.SetLinearVelocity(body, new Vector2(speed, 0f));
+            });
+
+            for (var tick = 0; tick < 90; tick++)
+            {
+                await RunTicksSync(1);
+                await Server.WaitPost(() =>
+                {
+                    if (landed[run] == 0 && LevelOf(body) == 0 && Z(body).LocalPosition < 0.06f)
+                        landed[run] = tick;
+                });
+            }
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(Worlds.IsSimulated(body), Is.EqualTo(run == 1));
+                Assert.That(Log(body).Falls, Is.EqualTo(1));
+                hits[run] = Log(body).Hits;
+            });
+        }
+
+        Assert.That(hits[0], Has.Count.EqualTo(1));
+        Assert.That(hits[1], Has.Count.EqualTo(1));
+        Assert.That(hits[1][0], Is.EqualTo(hits[0][0]).Within(0.3f));
+        Assert.That(landed[1], Is.EqualTo(landed[0]).Within(3));
+    }
+
+    [Test]
+    public async Task BodiesAtRestStayAtRestOnAMovingShip()
+    {
+        await Start();
+        EntityUid lower = default, upper = default, pusher = default;
+        var loads = 0;
+        await Server.WaitPost(() =>
+        {
+            lower = Spawn("ZLTestFallingCrate", 0, 0, 0);
+            upper = Spawn("ZLTestFallingCrate", 0, 0, 0, 0.45f);
+            pusher = Spawn("ZLTestFallingCrate", 0, -1, 0);
+        });
+        await RunTicksSync(200);
+        await Server.WaitPost(() =>
+        {
+            var grid = _levels[0].Grid.Owner;
+            var body = SEntMan.GetComponent<PhysicsComponent>(grid);
+            Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
+            Physics.SetLinearDamping(grid, body, 0f);
+            Physics.SetAngularDamping(grid, body, 0f);
+            Physics.SetLinearVelocity(grid, new Vector2(10f, 0f), body: body);
+            Physics.SetAngularVelocity(grid, 0.3f, body: body);
+        });
+
+        // Whatever setting off wakes has gone back to sleep.
+        await RunTicksSync(150);
+        await Server.WaitPost(() => loads = Worlds.LoadCount);
+        await RunTicksSync(30);
+
+        var before = Vector2.Zero;
+        await Server.WaitPost(() =>
+        {
+            Assert.That(X(_levels[0].Grid), Is.GreaterThan(5f), "The ship flew.");
+            Assert.That(Worlds.LoadCount - loads, Is.Zero);
+            Assert.That(Levels.IsAwake(upper), Is.False);
+            Assert.That(Height(upper), Is.EqualTo(1f).Within(0.05f));
+
+            before = SEntMan.GetComponent<TransformComponent>(lower).LocalPosition;
+            Physics.SetLinearVelocity(pusher, Transforms.GetWorldRotation(_levels[0].Grid).RotateVec(new Vector2(12f, 0f)));
+        });
+        await RunTicksSync(20);
+
+        await Server.WaitAssertion(() =>
+        {
+            var moved = SEntMan.GetComponent<TransformComponent>(lower).LocalPosition - before;
+            Assert.That(moved.X, Is.GreaterThan(0.1f), "It is still where BEPU has it, and is hit there.");
+        });
+    }
+
+    /// <summary>Box2D says nothing of a landing on top, so this is only right if BEPU has the sleeper where the ship is.</summary>
+    [Test]
+    public async Task ACrateLandsOnASleepingOneOnAMovingShip()
+    {
+        await Start();
+        EntityUid lower = default, upper = default;
+        await Server.WaitPost(() =>
+        {
+            lower = Spawn("ZLTestFallingCrate", 0, 0, 0);
+            var grid = _levels[0].Grid.Owner;
+            var body = SEntMan.GetComponent<PhysicsComponent>(grid);
+            Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
+            Physics.SetLinearDamping(grid, body, 0f);
+            Physics.SetLinearVelocity(grid, new Vector2(5f, 0f), body: body);
+        });
+        await RunTicksSync(150);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Levels.IsAwake(lower), Is.False);
+            upper = Spawn("ZLTestFallingCrate", 0, 0, 0, 0.8f);
+        });
+        await RunTicksSync(60);
+
+        await Server.WaitAssertion(() => Assert.That(Height(upper), Is.EqualTo(1f).Within(0.05f)));
+    }
+
+    [Test]
+    public async Task PushingOutTheLowestOfAStackDropsTheRest()
+    {
+        await Start();
+        EntityUid low = default, middle = default, top = default;
+        await Server.WaitPost(() =>
+        {
+            Open(1, 0, 0);
+            low = Spawn("ZLTestFallingCrate", 0, 0, 0);
+            middle = Spawn("ZLTestFallingCrate", 0, 0, 0, 0.45f);
+        });
+        await RunTicksSync(30);
+        await Server.WaitPost(() => top = Spawn("ZLTestFallingCrate", 0, 0, 0, 0.9f));
+        await RunTicksSync(200);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Height(top), Is.EqualTo(2f).Within(0.05f));
+            Assert.That(Levels.IsAwake(top), Is.False);
+            Physics.SetLinearVelocity(low, new Vector2(25f, 0f));
+        });
+        await RunTicksSync(120);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Height(middle), Is.EqualTo(0f).Within(0.05f));
+            Assert.That(Height(top), Is.EqualTo(1f).Within(0.05f));
+        });
+    }
+
+    [Test]
+    public async Task AChangeFarAwayWakesNothing()
+    {
+        await Start();
+        EntityUid body = default;
+        await Server.WaitPost(() => body = Spawn("ZLTestFallingCrate", 0, 0, 0));
+        await RunTicksSync(200);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Levels.IsAwake(body), Is.False);
+            Open(0, 4, 0);
+        });
+        await RunTicksSync(1);
+
+        await Server.WaitAssertion(() => Assert.That(Levels.IsAwake(body), Is.False));
+    }
+
+    [Test]
+    public async Task TurningItOffLeavesNothingInTheAir()
+    {
+        await Start();
+        EntityUid body = default;
+        await Server.WaitPost(() =>
+        {
+            Spawn("Table", 0, 0, 0);
+            body = Spawn("ZLTestFallingCrate", 0, 0, 0, 0.5f);
+        });
+        await RunTicksSync(200);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Levels.IsAwake(body), Is.False);
+            Assert.That(Height(body), Is.EqualTo(1f).Within(0.05f));
+        });
+        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, false);
+        await RunTicksSync(60);
+
+        await Server.WaitAssertion(() => Assert.That(Height(body), Is.EqualTo(0f).Within(0.05f)));
+    }
+
     [Test]
     public async Task ABodyLandsOnATableAndSlidesThere()
     {
@@ -305,18 +493,12 @@ public sealed class ZLPhysics3DFallTest : GameTest
     public async Task TheFastestFallDoesNotPassAFloor()
     {
         await Start();
-        EntityUid body = default, overEdge = default;
+        EntityUid body = default;
 
         await Server.WaitPost(() =>
         {
-            Open(1, 4, 0);
             body = Spawn("ZLTestFallingCrate", 1, 0, 0, 0.9f);
             Levels.SetZVelocity(body, -20f);
-
-            // Its middle is over the hole, so only the slab beside it holds it.
-            overEdge = Spawn("ZLTestFallingCrate", 1, 4, 0, 0.5f);
-            Transforms.SetWorldPosition(overEdge, new Vector2(4.1f, 0.5f));
-            Levels.SetZVelocity(overEdge, -20f);
         });
         await RunTicksSync(10);
 
@@ -324,8 +506,6 @@ public sealed class ZLPhysics3DFallTest : GameTest
         {
             Assert.That(LevelOf(body), Is.EqualTo(1));
             Assert.That(Log(body).Falls, Is.Zero);
-            Assert.That(LevelOf(overEdge), Is.EqualTo(1));
-            Assert.That(Log(overEdge).Falls, Is.Zero, "It did not fall and bounce back.");
         });
     }
 
