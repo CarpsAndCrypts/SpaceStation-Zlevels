@@ -101,9 +101,9 @@ We welcome **AI-generated or AI-assisted submissions for code only**, including 
 
 ## License
 
-BEPUphysics v1 (`Content.Shared/_ZL/Physics3D/Bepu/`, from [bepu/bepuphysics1](https://github.com/bepu/bepuphysics1) at `88243f8`) is licensed under [Apache 2.0](Content.Shared/_ZL/Physics3D/Bepu/LICENSE.md). It is modified to pass the client sandbox; `Tools/_ZL/vendor_bepu.py` records every change.
-
 All code for the content repository is licensed under the [MIT license](LICENSE.TXT).
+
+Except BEPUphysics v1 (`Content.Shared/_ZL/Physics3D/Bepu/`, from [bepu/bepuphysics1](https://github.com/bepu/bepuphysics1) at `88243f8`), which is licensed under [Apache 2.0](Content.Shared/_ZL/Physics3D/Bepu/LICENSE.md). It is modified to pass the client sandbox; `Tools/_ZL/vendor_bepu.py` records every change.
 
 Most assets are licensed under [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) unless stated otherwise. Assets have their license and copyright specified in the metadata file. For example, see the [metadata for a crowbar](Resources/Textures/Objects/Tools/crowbar.rsi/meta.json).
 

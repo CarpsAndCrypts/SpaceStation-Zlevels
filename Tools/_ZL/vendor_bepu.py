@@ -199,6 +199,10 @@ def main():
                           capture_output=True, text=True, check=True).stdout.strip()
     if head != COMMIT:
         sys.exit(f"Expected bepuphysics1 at {COMMIT}, found {head}")
+    changes = subprocess.run(["git", "-C", str(source), "status", "--porcelain"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+    if changes:
+        sys.exit(f"The bepuphysics1 checkout has local changes:\n{changes}")
 
     files = {}
     for project in ("BEPUphysics", "BEPUutilities"):
@@ -214,7 +218,8 @@ def main():
     files = {name: move_to_content_namespace(localise_usings(text)) for name, text in files.items()}
     check(files)
 
-    shutil.rmtree(DEST, ignore_errors=True)
+    if DEST.exists():
+        shutil.rmtree(DEST)
     for name, text in files.items():
         target = DEST / name
         target.parent.mkdir(parents=True, exist_ok=True)

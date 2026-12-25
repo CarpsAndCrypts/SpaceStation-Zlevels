@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.ZL.Core;
+using Content.Shared.Throwing;
 using Content.Shared.ZL;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D;
@@ -360,6 +361,30 @@ public sealed class ZLPhysics3DWorldTest : GameTest
             var transform = SEntMan.AddComponent<ZLTransform3DComponent>(body);
             Assert.That(transform.Scale, Is.EqualTo(Vector3.One));
             Assert.That(transform.Rotation, Is.EqualTo(Quaternion.Identity));
+        });
+    }
+
+    [Test]
+    public async Task TheTestCrateCanBeThrownIntoAnother()
+    {
+        await Start();
+        EntityUid thrown = default, target = default;
+
+        await Server.WaitPost(() =>
+        {
+            thrown = Spawn("ZLPhysics3DTestCrate", 0f);
+            target = Spawn("ZLPhysics3DTestCrate", 3f);
+            SEntMan.System<ThrowingSystem>().TryThrow(thrown, new Vector2(3f, 0f), 10f);
+        });
+        await RunTicksSync(1);
+
+        await Server.WaitAssertion(() => Assert.That(Worlds.IsSimulated(thrown) && Worlds.IsSimulated(target)));
+        await RunTicksSync(40);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(X(target), Is.GreaterThan(3.1f), "It was knocked on.");
+            Assert.That(X(thrown), Is.LessThan(X(target)), "They did not pass through each other.");
         });
     }
 

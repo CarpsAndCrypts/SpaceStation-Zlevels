@@ -1,0 +1,29 @@
+# For trying the 3D physics out by hand: with zl.physics3d on, BEPU moves these.
+# Looks like a crate, but is a round object that can be picked up and thrown.
+- type: entity
+  id: ZLPhysics3DTestCrate
+  name: 3D physics test crate
+  description: A round crate, for trying out the 3D physics.
+  # Not a BaseItem: that switches collision off while an item rests, so a thrown one would pass through it.
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Physics
+    bodyType: Dynamic
+  - type: Pullable
+  - type: Sprite
+    sprite: Structures/Storage/Crates/generic.rsi
+    state: icon
+  - type: Item
+    size: Huge
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeCircle
+          radius: 0.35
+        density: 80
+        mask: [ MachineMask ]
+        layer: [ MachineLayer ]
+  - type: ZLZPhysics
+  - type: ZLPhysicsBody3D
+    mass: 20
