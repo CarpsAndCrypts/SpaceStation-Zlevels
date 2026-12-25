@@ -132,7 +132,6 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
     modifier: 0
   - type: ZLZPhysics
   - type: ZLPhysicsBody3D
-    radius: 0.2
     height: 0.4
   - type: ZLTestHit
 
@@ -156,7 +155,6 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
         Blunt: 10
   - type: ZLZPhysics
   - type: ZLPhysicsBody3D
-    radius: 0.1
     height: 0.2
     mass: 1
 ";
@@ -528,6 +526,8 @@ public sealed partial class ZLTestHitComponent : Component
 
     /// <summary>Gets <see cref="PushOther"/> instead of the entity that was hit.</summary>
     public EntityUid? Bystander;
+
+    public bool DeleteOnHit;
 }
 
 public sealed partial class ZLTestHitSystem : EntitySystem
@@ -559,6 +559,12 @@ public sealed partial class ZLTestHitSystem : EntitySystem
     private void OnCollide(Entity<ZLTestHitComponent> ent, ref StartCollideEvent args)
     {
         Collisions.Add(ent);
+
+        if (ent.Comp.DeleteOnHit)
+        {
+            Del(ent);
+            return;
+        }
 
         if (ent.Comp.Push != Vector2.Zero)
             _physics.SetLinearVelocity(ent, ent.Comp.Push, body: args.OurBody);

@@ -2,6 +2,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Dynamics.Contacts;
 using System.Numerics;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
 
 namespace Content.Shared.ZL.Physics3D;
@@ -10,6 +11,9 @@ namespace Content.Shared.ZL.Physics3D;
 public sealed class ZLBody3DState
 {
     public required Cylinder Entity;
+
+    /// <summary>The world <see cref="Entity"/> is in.</summary>
+    public Space? World;
 
     public MapId Map;
 

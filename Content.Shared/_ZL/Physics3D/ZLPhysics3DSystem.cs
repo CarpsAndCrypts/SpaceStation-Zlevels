@@ -11,7 +11,7 @@ using Robust.Shared.Physics.Events;
 namespace Content.Shared.ZL.Physics3D;
 
 /// <summary>
-/// Owns the 3D physics world and the bodies in it. <see cref="ZLPhysics3DController"/> steps it.
+/// Owns the 3D physics worlds and the bodies in them. <see cref="ZLPhysics3DController"/> steps it.
 /// </summary>
 public sealed partial class ZLPhysics3DSystem : EntitySystem
 {
@@ -21,11 +21,14 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
+    [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
 
     public bool Enabled { get; private set; }
 
-    /// <summary>The world. Becomes one per z-level stack in the next phase.</summary>
-    public Space World { get; private set; } = default!;
+    /// <summary>One world per z-level stack, or per map that is in none. Keyed by the stack's network or the map.</summary>
+    private readonly Dictionary<EntityUid, Space> _worlds = new();
+
+    private readonly List<EntityUid> _emptied = new();
 
     internal readonly Dictionary<EntityUid, ZLBody3DState> Bodies = new();
 
@@ -50,24 +53,76 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         SubscribeLocalEvent<ZLPhysicsBody3DComponent, StartCollideEvent>(OnStartCollide);
 
         // Stepped once even when the cvar is off, so a client that cannot run the library fails at startup.
-        World = new Space();
-        World.Update();
+        new Space().Update();
         Log.Info("BEPU world ready");
     }
 
     /// <summary>Whether BEPU currently has a body for this entity.</summary>
     public bool IsSimulated(EntityUid uid) => Bodies.ContainsKey(uid);
 
+    /// <summary>The world that bodies on this map belong to.</summary>
+    public Space GetWorld(EntityUid map)
+    {
+        var key = _zMapQuery.TryComp(map, out var level)
+                  && level.NetworkUid.IsValid()
+                  && !TerminatingOrDeleted(level.NetworkUid)
+            ? level.NetworkUid
+            : map;
+
+        if (!_worlds.TryGetValue(key, out var world))
+            _worlds.Add(key, world = new Space());
+
+        return world;
+    }
+
+    /// <summary>The world this entity's body is in, if BEPU has one for it.</summary>
+    public Space? WorldOf(EntityUid uid) => Bodies.GetValueOrDefault(uid)?.World;
+
+    /// <summary>The bottom of this entity's body above the floor of depth 0, in metres.</summary>
+    public float? SimulatedBottom(EntityUid uid)
+    {
+        return Bodies.TryGetValue(uid, out var state) ? state.Entity.Position.Z - state.Height / 2f : null;
+    }
+
+    public int WorldCount => _worlds.Count;
+
+    internal void Step(float frameTime)
+    {
+        foreach (var world in _worlds.Values)
+        {
+            world.TimeStepSettings.TimeStepDuration = frameTime;
+            world.Update();
+        }
+    }
+
+    /// <summary>Drops the worlds nobody is in, which covers those whose stack or map is gone.</summary>
+    internal void DropEmptyWorlds()
+    {
+        _emptied.Clear();
+        foreach (var (key, world) in _worlds)
+        {
+            if (world.Entities.Count == 0)
+                _emptied.Add(key);
+        }
+
+        foreach (var key in _emptied)
+        {
+            _worlds.Remove(key);
+        }
+    }
+
     internal void Remove(EntityUid uid)
     {
         if (Bodies.Remove(uid, out var state))
-            World.Remove(state.Entity);
+            state.World?.Remove(state.Entity);
     }
 
-    /// <summary>Bottom of a body above its level's floor, in metres.</summary>
+    /// <summary>Bottom of a body above the floor of depth 0, in metres.</summary>
     internal float BottomOf(EntityUid uid)
     {
-        return _zPhysicsQuery.TryComp(uid, out var height) ? height.LocalPosition * LevelHeight : 0f;
+        var level = _zMapQuery.TryComp(Transform(uid).MapUid, out var map) ? map.Depth : 0;
+        var local = _zPhysicsQuery.TryComp(uid, out var height) ? height.LocalPosition : 0f;
+        return (level + local) * LevelHeight;
     }
 
     private void OnShutdown(Entity<ZLPhysicsBody3DComponent> ent, ref ComponentShutdown args)
@@ -105,7 +160,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         while (contacts.MoveNext(out var contact))
         {
             var other = contact.EntityA == ent.Owner ? contact.EntityB : contact.EntityA;
-            if (!_bodyQuery.HasComp(other))
+            if (!Bodies.ContainsKey(other))
                 continue;
 
             var reported = contact.FixtureA == args.OurFixture && contact.FixtureB == args.OtherFixture

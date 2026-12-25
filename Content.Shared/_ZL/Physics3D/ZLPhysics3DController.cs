@@ -3,6 +3,7 @@ using Content.Shared.Friction;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Collision.Shapes;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Controllers;
 using Robust.Shared.Physics.Systems;
@@ -27,7 +28,6 @@ public sealed partial class ZLPhysics3DController : VirtualController
     [Dependency] private SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private SharedTransformSystem _xforms = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
-    [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _body3DQuery = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
 
@@ -55,8 +55,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 if (!physics.CanCollide || _containers.IsEntityOrParentInContainer(uid))
                     continue;
 
-                _seen.Add(uid);
-                Load((uid, body3D), physics, xform, prediction);
+                if (Load((uid, body3D), physics, xform, prediction))
+                    _seen.Add(uid);
             }
         }
 
@@ -72,19 +72,34 @@ public sealed partial class ZLPhysics3DController : VirtualController
         {
             _worlds.Remove(uid);
         }
+
+        _worlds.DropEmptyWorlds();
     }
 
-    private void Load(Entity<ZLPhysicsBody3DComponent> ent, PhysicsComponent physics, TransformComponent xform, bool prediction)
+    /// <returns>False for a body BEPU cannot take, which stays with Box2D.</returns>
+    private bool Load(Entity<ZLPhysicsBody3DComponent> ent, PhysicsComponent physics, TransformComponent xform, bool prediction)
     {
+        if (xform.MapUid is not { } map || !TryGetRadius(ent, out var radius))
+            return false;
+
         var position = _xforms.GetWorldPosition(xform);
 
         if (!_worlds.Bodies.TryGetValue(ent, out var state))
         {
-            state = Create(ent.Comp);
+            state = Create(ent.Comp, radius);
             _worlds.Bodies.Add(ent, state);
-            state.Entity.Position = new BepuMath.Vector3(position.X, position.Y, 0f);
-            _worlds.World.Add(state.Entity);
         }
+
+        var world = _worlds.GetWorld(map);
+        var moved = state.World != world;
+        if (moved)
+        {
+            state.World?.Remove(state.Entity);
+            state.World = world;
+        }
+
+        if (state.Entity.Radius != radius)
+            state.Entity.Radius = radius;
 
         state.Map = xform.MapID;
         state.BodyType = physics.BodyType;
@@ -120,8 +135,12 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
-        if ((state.Entity.Position - centre).LengthSquared() > 1e-8f)
+        if (moved || (state.Entity.Position - centre).LengthSquared() > 1e-8f)
             state.Entity.Position = centre;
+
+        // Added only once it is where it belongs, so it does not collide on the way there.
+        if (moved)
+            world.Add(state.Entity);
 
         state.Wanted = physics.LinearVelocity;
 
@@ -133,11 +152,44 @@ public sealed partial class ZLPhysics3DController : VirtualController
             if (contact.IsTouching)
                 state.Resting.Add(contact);
         }
+
+        return true;
     }
 
-    private ZLBody3DState Create(ZLPhysicsBody3DComponent body)
+    /// <summary>
+    /// BEPU's cylinder takes its size from the body's round shape, a little smaller so that Box2D always reports a hit
+    /// first. A body with any other hard shape is not taken: its corners would pass through things.
+    /// </summary>
+    private bool TryGetRadius(EntityUid uid, out float radius)
     {
-        var radius = MathF.Max(body.Radius - Shrink, 0.05f);
+        radius = 0f;
+        if (!_fixturesQuery.TryComp(uid, out var fixtures))
+            return false;
+
+        var hard = 0f;
+        var any = 0f;
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Shape is not PhysShapeCircle circle || circle.Position != Vector2.Zero)
+            {
+                if (fixture.Hard)
+                    return false;
+
+                continue;
+            }
+
+            any = MathF.Max(any, circle.Radius);
+            if (fixture.Hard)
+                hard = MathF.Max(hard, circle.Radius);
+        }
+
+        var largest = hard > 0f ? hard : any;
+        radius = MathF.Max(largest - Shrink, 0.05f);
+        return largest > 0f;
+    }
+
+    private ZLBody3DState Create(ZLPhysicsBody3DComponent body, float radius)
+    {
         var entity = new Cylinder(new BepuMath.Vector3(), body.Height, radius)
         {
             // BEPU's cylinders stand along Y; up is Z here.
@@ -197,8 +249,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             state.Entity.LinearVelocity = new BepuMath.Vector3(velocity.X, velocity.Y, 0f);
         }
 
-        _worlds.World.TimeStepSettings.TimeStepDuration = frameTime;
-        _worlds.World.Update();
+        _worlds.Step(frameTime);
 
         foreach (var (uid, state) in _worlds.Bodies)
         {
@@ -241,7 +292,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         {
             if (contact.IsTouching
                 && contact.FixtureA?.Hard == true && contact.FixtureB?.Hard == true
-                && (!outsidersOnly || !_body3DQuery.HasComp(contact.EntityA == uid ? contact.EntityB : contact.EntityA)))
+                && (!outsidersOnly || !_worlds.IsSimulated(contact.EntityA == uid ? contact.EntityB : contact.EntityA)))
                 return true;
         }
 

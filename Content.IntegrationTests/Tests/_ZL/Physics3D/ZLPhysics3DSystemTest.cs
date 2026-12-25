@@ -2,6 +2,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Shared.ZL;
 using Content.Shared.ZL.Physics3D;
 using Robust.Shared.Configuration;
+using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests.ZL.Physics3D;
 
@@ -13,8 +14,12 @@ public sealed class ZLPhysics3DSystemTest : GameTest
     [Test]
     public async Task BothSidesHaveAWorld()
     {
-        var server = SEntMan.System<ZLPhysics3DSystem>().World;
-        var client = CEntMan.System<ZLPhysics3DSystem>().World;
+        await CreateTestMap();
+
+        object server = null;
+        object client = null;
+        await Server.WaitPost(() => server = SEntMan.System<ZLPhysics3DSystem>().GetWorld(TestMap!.MapUid));
+        await Client.WaitPost(() => client = CEntMan.System<ZLPhysics3DSystem>().GetWorld(EntityUid.Invalid));
 
         Assert.Multiple(() =>
         {
@@ -22,8 +27,6 @@ public sealed class ZLPhysics3DSystemTest : GameTest
             Assert.That(client, Is.Not.Null);
             Assert.That(client, Is.Not.SameAs(server));
         });
-
-        await Task.CompletedTask;
     }
 
     [Test]
