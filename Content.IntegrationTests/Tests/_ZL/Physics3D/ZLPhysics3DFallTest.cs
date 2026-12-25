@@ -368,7 +368,7 @@ public sealed class ZLPhysics3DFallTest : ZLPhysics3DLevelsTest
         await Server.WaitPost(() =>
         {
             Assert.That(Height(body), Is.EqualTo(1f).Within(0.05f));
-            Physics.SetLinearVelocity(body, new Vector2(6f, 0f));
+            Physics.SetLinearVelocity(body, new Vector2(14f, 0f));
         });
         await RunTicksSync(60);
 

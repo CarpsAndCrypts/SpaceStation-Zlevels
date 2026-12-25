@@ -4,7 +4,6 @@ using Content.Shared.Friction;
 using Content.Shared.Physics.Controllers;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
-using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
@@ -12,6 +11,7 @@ using Robust.Shared.Physics.Collision.Shapes;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Controllers;
 using Robust.Shared.Physics.Systems;
+using BepuEntity = Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Entity;
 using BepuMath = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
 namespace Content.Shared.ZL.Physics3D;
@@ -283,6 +283,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             || xform.ParentUid != state.Parent
             || state.World != _worlds.GetWorld(map)
             || xform.LocalPosition != state.LoadedLocal
+            || xform.LocalRotation != state.LoadedRotation && !state.Round
             || _worlds.BottomOf(ent) != state.Bottom
             || physics.BodyType != state.BodyType
             || physics.CollisionLayer != state.AllLayers
@@ -302,12 +303,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
             state.Entity.LinearVelocity = new BepuMath.Vector3();
         }
 
-        var position = _xforms.GetWorldPosition(xform);
-        if (position != state.LoadedWorld)
-        {
-            state.LoadedWorld = position;
-            state.Entity.Position = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
-        }
+        var (position, rotation) = _xforms.GetWorldPositionRotation(xform);
+        if (position != state.LoadedWorld || rotation != state.LoadedWorldRotation && !state.Round)
+            Place(state, position, rotation);
 
         state.NewContact = false;
         return true;
@@ -325,16 +323,24 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <returns>False for a body BEPU cannot take, which stays with Box2D.</returns>
     private bool Load(Entity<ZLPhysicsBody3DComponent> ent, PhysicsComponent physics, TransformComponent xform, bool prediction)
     {
-        if (xform.MapUid is not { } map || !TryGetRadius(ent, out var radius))
+        if (xform.MapUid is not { } map || !TryGetShapeKey(ent, out var key))
             return false;
 
         _worlds.LoadCount++;
-        var position = _xforms.GetWorldPosition(xform);
+        var (position, rotation) = _xforms.GetWorldPositionRotation(xform);
 
         if (!_worlds.Bodies.TryGetValue(ent, out var state))
         {
-            state = Create(ent, radius);
+            state = new ZLBody3DState { Owner = ent };
             _worlds.Bodies.Add(ent, state);
+        }
+
+        if (state.ShapeKey != key)
+        {
+            state.World?.Remove(state.Entity);
+            state.World = null;
+            state.ShapeKey = key;
+            Shape(ent, state);
         }
 
         var world = _worlds.GetWorld(map);
@@ -344,9 +350,6 @@ public sealed partial class ZLPhysics3DController : VirtualController
             state.World?.Remove(state.Entity);
             state.World = world;
         }
-
-        if (state.Entity.Radius != radius)
-            state.Entity.Radius = radius;
 
         state.Map = xform.MapID;
         state.BodyType = physics.BodyType;
@@ -362,7 +365,6 @@ public sealed partial class ZLPhysics3DController : VirtualController
         {
             state.Bottom = bottom;
             state.Height = ent.Comp.Height;
-            state.Entity.Height = ent.Comp.Height;
         }
 
         if (!(MathF.Abs(state.FilteredBottom - bottom) < HeightStep))
@@ -376,7 +378,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         state.Entity.Material.StaticFriction = ent.Comp.Friction;
 
         var dynamic = IsOurs(physics, prediction);
-        if (dynamic != state.Dynamic || state.AtRest || dynamic && state.Mass != ent.Comp.Mass)
+        if (moved || dynamic != state.Dynamic || state.AtRest || dynamic && state.Mass != ent.Comp.Mass)
         {
             state.Dynamic = dynamic;
             state.Mass = ent.Comp.Mass;
@@ -392,9 +394,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             }
         }
 
-        var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
-        if (moved || !((state.Entity.Position - centre).LengthSquared() <= 1e-8f))
-            state.Entity.Position = centre;
+        Place(state, position, rotation);
 
         // Added only once it is where it belongs, so it does not collide on the way there.
         if (moved)
@@ -403,7 +403,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         state.Parent = xform.ParentUid;
         (state.Frame, state.FrameStill) = _geometry.GetFrame(xform.ParentUid);
         state.LoadedLocal = xform.LocalPosition;
-        state.LoadedWorld = position;
+        state.LoadedRotation = xform.LocalRotation;
         state.Wanted = physics.LinearVelocity;
 
         state.NewContact = false;
@@ -418,45 +418,104 @@ public sealed partial class ZLPhysics3DController : VirtualController
         return true;
     }
 
-    /// <summary>
-    /// BEPU's cylinder takes its size from the body's round shape, a little smaller so that Box2D always reports a hit
-    /// first. A body with any other hard shape is not taken: its corners would pass through things.
-    /// </summary>
-    private bool TryGetRadius(EntityUid uid, out float radius)
+    /// <summary>Puts BEPU's body where the game has it.</summary>
+    private static void Place(ZLBody3DState state, Vector2 position, Angle rotation)
     {
-        radius = 0f;
-        if (!_fixturesQuery.TryComp(uid, out var fixtures))
-            return false;
+        state.LoadedWorld = position;
+        state.LoadedWorldRotation = rotation;
+        state.LoadedCentre = rotation.RotateVec(state.Centre);
 
-        var hard = 0f;
-        var any = 0f;
-        foreach (var fixture in fixtures.Fixtures.Values)
-        {
-            if (fixture.Shape is not PhysShapeCircle circle || circle.Position != Vector2.Zero)
-            {
-                if (fixture.Hard)
-                    return false;
+        var middle = position + state.LoadedCentre;
+        var centre = new BepuMath.Vector3(middle.X, middle.Y, state.Bottom + state.Height / 2f);
+        if (!((state.Entity.Position - centre).LengthSquared() <= 1e-8f))
+            state.Entity.Position = centre;
 
-                continue;
-            }
-
-            any = MathF.Max(any, circle.Radius);
-            if (fixture.Hard)
-                hard = MathF.Max(hard, circle.Radius);
-        }
-
-        var largest = hard > 0f ? hard : any;
-        radius = MathF.Max(largest - Shrink, 0.05f);
-        return largest > 0f;
+        if (!state.Round)
+            state.Entity.Orientation = BepuMath.Quaternion.Concatenate(state.Turn, ZLShapes3D.Turn(rotation));
     }
 
-    private ZLBody3DState Create(Entity<ZLPhysicsBody3DComponent> body, float radius)
+    /// <summary>
+    /// What a body's shape goes by. False for one that has none: it takes its hard fixtures, or those that are not if it
+    /// has no other, as a shot has.
+    /// </summary>
+    private bool TryGetShapeKey(Entity<ZLPhysicsBody3DComponent> ent, out int key)
     {
-        var entity = new Cylinder(new BepuMath.Vector3(), body.Comp.Height, radius)
+        key = 0;
+        if (!_fixturesQuery.TryComp(ent, out var fixtures))
+            return false;
+
+        var hash = new HashCode();
+        hash.Add(ent.Comp.Height);
+        var hard = HasHard(fixtures);
+        var any = false;
+        foreach (var fixture in fixtures.Fixtures.Values)
         {
-            // BEPU's cylinders stand along Y; up is Z here.
-            Orientation = BepuMath.Quaternion.CreateFromAxisAngle(BepuMath.Vector3.UnitX, MathF.PI / 2f),
-        };
+            if (fixture.Hard != hard)
+                continue;
+
+            any = true;
+            if (fixture.Shape is PhysShapeCircle circle)
+            {
+                hash.Add(circle.Position);
+                hash.Add(circle.Radius);
+            }
+            else if (fixture.Shape is PolygonShape polygon)
+            {
+                for (var i = 0; i < polygon.VertexCount; i++)
+                {
+                    hash.Add(polygon.Vertices[i]);
+                }
+            }
+            else
+            {
+                hash.Add(ZLShapes3D.Bounds(fixture.Shape));
+            }
+        }
+
+        key = hash.ToHashCode();
+        return any;
+    }
+
+    private static bool HasHard(FixturesComponent fixtures)
+    {
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Hard)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Makes BEPU's body from the fixtures, a little smaller so that Box2D always reports a hit first. One with several
+    /// gets the box round them all.
+    /// </summary>
+    private void Shape(Entity<ZLPhysicsBody3DComponent> body, ZLBody3DState state)
+    {
+        var fixtures = _fixturesQuery.Comp(body);
+        var hard = HasHard(fixtures);
+        IPhysShape? only = null;
+        Box2? bounds = null;
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Hard != hard)
+                continue;
+
+            only = bounds == null ? fixture.Shape : null;
+            var more = ZLShapes3D.Bounds(fixture.Shape);
+            bounds = bounds?.Union(more) ?? more;
+        }
+
+        var (shape, centre, turn) = only != null
+            ? ZLShapes3D.Extrude(only, body.Comp.Height, Shrink)
+            : ZLShapes3D.Box(bounds!.Value, body.Comp.Height, Shrink);
+
+        state.Centre = new Vector2(centre.X, centre.Y);
+        state.Turn = turn;
+        state.Round = only is PhysShapeCircle && state.Centre == Vector2.Zero;
+
+        var entity = new BepuEntity(shape) { Orientation = turn };
         entity.ActivityInformation.IsAlwaysActive = true;
 
         // The game's floor friction is damping on PhysicsComponent; see GetVelocity. BEPU adds none of its own.
@@ -464,10 +523,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         // A fast fall moves a body most of its own height in a step.
         entity.PositionUpdateMode = PositionUpdateMode.Continuous;
-
-        var state = new ZLBody3DState { Owner = body, Entity = entity };
         entity.CollisionInformation.Tag = state;
-        return state;
+        state.Entity = entity;
     }
 
     private void ReadFixtures(EntityUid uid, ZLBody3DState state)
@@ -582,7 +639,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             if (TouchesHard(uid, state, outsidersOnly: true))
                 continue;
 
-            var moved = new Vector2(state.Entity.Position.X, state.Entity.Position.Y) - state.LoadedWorld;
+            var moved = new Vector2(state.Entity.Position.X, state.Entity.Position.Y) - state.LoadedCentre - state.LoadedWorld;
             if (!physics.Awake && velocity.Length() < Rest && moved.Length() < Rest)
                 continue;
 

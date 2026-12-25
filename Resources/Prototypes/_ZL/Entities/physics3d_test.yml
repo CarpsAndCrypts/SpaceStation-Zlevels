@@ -52,3 +52,18 @@
   - type: InputMover
   - type: MobMover
   - type: MovementSpeedModifier
+
+- type: entity
+  parent: ZLPhysics3DTestCrate
+  id: ZLPhysics3DTestBox
+  name: 3D physics test box
+  description: A square crate, for trying out the 3D physics.
+  components:
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 40
+        mask: [ MachineMask ]
+        layer: [ MachineLayer ]

@@ -328,7 +328,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
 
         var centre = rotation.RotateVec(new Vector2(chunk.Centre.X, chunk.Centre.Y)) + position;
         body.Position = new Vector3(centre.X, centre.Y, chunk.Centre.Z + bottom);
-        body.Orientation = Turn(rotation);
+        body.Orientation = ZLShapes3D.Turn(rotation);
 
         if (chunk.World == world)
             return;
@@ -421,14 +421,14 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
             if (!fixture.Hard)
                 continue;
 
-            var (shape, centre, turn) = Extrude(fixture.Shape, height);
+            var (shape, centre, turn) = ZLShapes3D.Extrude(fixture.Shape, height);
             var place = xform.LocalRotation.RotateVec(new Vector2(centre.X, centre.Y)) + xform.LocalPosition;
 
             pieces.Add(Piece(
                 shape,
                 new RigidTransform(
                     new Vector3(place.X, place.Y, centre.Z),
-                    Quaternion.Concatenate(turn, Turn(xform.LocalRotation))),
+                    Quaternion.Concatenate(turn, ZLShapes3D.Turn(xform.LocalRotation))),
                 new ZLStaticPiece { Chunk = chunk, Owner = uid, Layer = fixture.CollisionLayer, Mask = fixture.CollisionMask }));
 
             chunk.Entities[uid] = (tile, height);
@@ -462,59 +462,6 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         return true;
     }
 
-    /// <summary>A flat shape stood up from the floor, with where its middle is and how BEPU's version has to be turned.</summary>
-    private static (ConvexShape Shape, Vector3 Centre, Quaternion Turn) Extrude(IPhysShape flat, float height)
-    {
-        if (flat is PhysShapeCircle circle)
-        {
-            // BEPU's cylinders stand along Y.
-            return (new CylinderShape(height, circle.Radius),
-                new Vector3(circle.Position.X, circle.Position.Y, height / 2f),
-                Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2f));
-        }
-
-        Box2 bounds;
-        if (flat is PolygonShape polygon && polygon.VertexCount > 0)
-        {
-            bounds = Box2.FromTwoPoints(polygon.Vertices[0], polygon.Vertices[0]);
-            for (var i = 0; i < polygon.VertexCount; i++)
-            {
-                bounds = bounds.ExtendToContain(polygon.Vertices[i]);
-            }
-
-            var box = true;
-            for (var i = 0; i < polygon.VertexCount; i++)
-            {
-                var corner = polygon.Vertices[i];
-                box &= (MathHelper.CloseTo(corner.X, bounds.Left) || MathHelper.CloseTo(corner.X, bounds.Right))
-                       && (MathHelper.CloseTo(corner.Y, bounds.Bottom) || MathHelper.CloseTo(corner.Y, bounds.Top));
-            }
-
-            // Diagonal walls and the like.
-            if (!box || polygon.VertexCount != 4)
-            {
-                var corners = new List<Vector3>();
-                for (var i = 0; i < polygon.VertexCount; i++)
-                {
-                    var corner = polygon.Vertices[i];
-                    corners.Add(new Vector3(corner.X, corner.Y, 0f));
-                    corners.Add(new Vector3(corner.X, corner.Y, height));
-                }
-
-                var hull = new ConvexHullShape(corners, out var middle);
-                return (hull, middle, Quaternion.Identity);
-            }
-        }
-        else
-        {
-            bounds = flat.ComputeAABB(Robust.Shared.Physics.Transform.Empty, 0);
-        }
-
-        return (new BoxShape(bounds.Width, bounds.Height, height),
-            new Vector3(bounds.Center.X, bounds.Center.Y, height / 2f),
-            Quaternion.Identity);
-    }
-
     /// <remarks>
     /// No friction: the game's own floor friction is already in a body's velocity. No bounce either: the controller works
     /// that out.
@@ -530,8 +477,6 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     }
 
     private static Material Smooth() => new(0f, 0f, 0f);
-
-    private static Quaternion Turn(Angle angle) => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (float) angle.Theta);
 
     private static Vector2i ChunkOf(Vector2i tile)
     {

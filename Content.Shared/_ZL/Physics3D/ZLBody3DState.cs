@@ -3,7 +3,7 @@ using Robust.Shared.Physics;
 using Robust.Shared.Physics.Dynamics.Contacts;
 using System.Numerics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
-using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+using BepuEntity = Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Entity;
 
 namespace Content.Shared.ZL.Physics3D;
 
@@ -21,7 +21,26 @@ public readonly record struct ZLVerticalResult(float Velocity, float Height, boo
 public sealed class ZLBody3DState
 {
     public required EntityUid Owner;
-    public required Cylinder Entity;
+
+    /// <summary>Made anew when <see cref="ShapeKey"/> changes. Null only while it is made for the first time.</summary>
+    public BepuEntity Entity = default!;
+
+    /// <summary>A sum over the hard fixtures and the height that <see cref="Entity"/> was made from.</summary>
+    public int? ShapeKey;
+
+    /// <summary>The middle of the shape on the unturned body, and how BEPU's version of it has to be turned.</summary>
+    public Vector2 Centre;
+    public Bepu.BEPUutilities.Quaternion Turn;
+
+    /// <summary>Which way the body faces makes no difference to it.</summary>
+    public bool Round;
+
+    /// <summary>How far from the body's own place its middle was when it was loaded, turned as it was.</summary>
+    public Vector2 LoadedCentre;
+
+    /// <summary>Which way it faced on its parent, and in the world.</summary>
+    public Angle LoadedRotation;
+    public Angle LoadedWorldRotation;
 
     /// <summary>The world <see cref="Entity"/> is in.</summary>
     public Space? World;

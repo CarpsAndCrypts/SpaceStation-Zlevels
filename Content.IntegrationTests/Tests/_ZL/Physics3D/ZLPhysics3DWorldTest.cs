@@ -34,18 +34,6 @@ public sealed class ZLPhysics3DWorldTest : GameTest
         density: 100
         mask: [ MobMask ]
         layer: [ MobLayer, Impassable ]
-
-- type: entity
-  parent: ZLTestWallBody3D
-  id: ZLTestBoxBody3D
-  components:
-  - type: Fixtures
-    fixtures:
-      fix1:
-        shape: !type:PhysShapeAabb
-          bounds: ""-0.35,-0.35,0.35,0.35""
-        mask: [ MobMask ]
-        layer: [ MobLayer, Impassable ]
 ";
 
     public override PoolSettings PoolSettings => new() { Connected = true };
@@ -706,31 +694,6 @@ public sealed class ZLPhysics3DWorldTest : GameTest
         {
             Assert.That(Worlds.IsSimulated(a));
             Assert.That(X(b) - X(a), Is.GreaterThan(0.9f));
-        });
-    }
-
-    [Test]
-    public async Task ABoxShapedBodyIsLeftToBox2D()
-    {
-        await Start();
-        EntityUid a = default, box = default;
-
-        await Server.WaitPost(() =>
-        {
-            box = Spawn("ZLTestBoxBody3D", 2f);
-            a = Spawn("ZLTestBody3D", 0f);
-        });
-        await RunTicksSync(1);
-        for (var i = 0; i < 40; i++)
-        {
-            await Server.WaitPost(() => Push(a, 5f));
-            await RunTicksSync(1);
-        }
-
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(Worlds.IsSimulated(box), Is.False);
-            Assert.That(X(a), Is.InRange(1f, 1.5f));
         });
     }
 }
