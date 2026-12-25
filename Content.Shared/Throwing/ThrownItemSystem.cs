@@ -130,7 +130,7 @@ namespace Content.Shared.Throwing
             _broadphase.RegenerateContacts((uid, physics));
 
             // SpaceStation-Zlevels: nothing lands in mid-air. Vertical physics raises the event when it reaches the floor
-            if (_zLevels.DistanceToGround(uid) > 0.5f)
+            if (_zLevels.LandsLater(uid))
                 return;
             // SpaceStation-Zlevels end
             var landEvent = new LandEvent(thrownItem.Thrower, playSound);

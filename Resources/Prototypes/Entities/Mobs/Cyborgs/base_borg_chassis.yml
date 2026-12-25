@@ -236,6 +236,7 @@
   components:
   - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
     height: 1
+    lookHeight: 1.9
   - type: ZLJumper # SpaceStation-Zlevels: jumps with a key
   - type: IonStormTarget
   - type: Destructible

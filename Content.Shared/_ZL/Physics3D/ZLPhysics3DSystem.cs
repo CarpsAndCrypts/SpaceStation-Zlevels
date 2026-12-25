@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared.Standing;
 using Content.Shared.ZL.Core;
+using Content.Shared.ZL.Throwing;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
@@ -32,6 +33,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<StandingStateComponent> _standingQuery = default!;
     [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
+    [Dependency] private EntityQuery<ZLThrowArcComponent> _arcQuery = default!;
 
     public bool Enabled { get; private set; }
 
@@ -232,9 +234,26 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>Whether two things are at the same height. True for whatever has no height, which meets everything.</summary>
     public bool HeightsOverlap(EntityUid a, EntityUid b)
     {
-        return !TryGetHeights(a, out var bottom, out var top)
-               || !TryGetHeights(b, out var otherBottom, out var otherTop)
-               || HeightsOverlap(bottom, top - bottom, otherBottom, otherTop - otherBottom);
+        if (!TryGetHeights(a, out var bottom, out var top) || !TryGetHeights(b, out var otherBottom, out var otherTop))
+            return true;
+
+        // Bodies are low so that people can stand on things, but an arc is not to pass over the head they are drawn with.
+        if (_arcQuery.HasComp(a))
+            otherTop = MathF.Max(otherTop, otherBottom + LookHeightOf(b));
+
+        if (_arcQuery.HasComp(b))
+            top = MathF.Max(top, bottom + LookHeightOf(a));
+
+        return HeightsOverlap(bottom, top - bottom, otherBottom, otherTop - otherBottom);
+    }
+
+    private float LookHeightOf(EntityUid uid)
+    {
+        return _bodyQuery.TryComp(uid, out var body)
+               && body.LookHeight is { } height
+               && !(_standingQuery.TryComp(uid, out var standing) && !standing.Standing)
+            ? height
+            : 0f;
     }
 
     /// <summary>The bottom and top of a 3D body or an anchored thing, in metres above the floor of depth 0.</summary>

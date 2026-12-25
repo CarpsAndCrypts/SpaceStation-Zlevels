@@ -3,6 +3,7 @@
 // CarpFinder and SpaceStation-Zlevels changes (birdie412): names and namespaces, and whatever each file's comments say.
 
 using Content.Shared.Throwing;
+using Content.Shared.ZL.Throwing;
 using Content.Shared.ZL.Physics3D;
 using Robust.Shared.Physics.Components;
 
@@ -11,6 +12,7 @@ namespace Content.Shared.ZL.Core;
 public abstract partial class ZLSharedZLevelsSystem
 {
     [Dependency] private ZLPhysics3DSystem _physics3D = default!;
+    [Dependency] private EntityQuery<ZLThrowArcComponent> _arcQuery = default!;
 
     /// <summary>The awake bodies of one step. Holds nothing between steps.</summary>
     private readonly List<EntityUid> _stepScratch = new();
@@ -122,20 +124,34 @@ public abstract partial class ZLSharedZLevelsSystem
         if (vertical.Supported)
             distanceToGround = 0f;
 
+        // What is thrown in an arc lands when stock says so, however fast it comes down, unless it falls further than that.
+        _arcQuery.TryComp(entity, out var arc);
+        var flying = arc is { Falling: false };
+
         if (zPhysicsComponent is { Velocity: < 0, Fallable: true })
         {
             if (distanceToGround <= 0.05f)
             {
-                if (raise && float.Abs(zPhysicsComponent.Velocity) >= ImpactVelocityLimit)
-                {
-                    var hitEv = new ZLZLevelHitEvent(-zPhysicsComponent.Velocity);
-                    RaiseLocalEvent(entity, ref hitEv);
+                var hard = float.Abs(zPhysicsComponent.Velocity) >= ImpactVelocityLimit;
+                if (arc is { Falling: true })
+                    RemComp<ZLThrowArcComponent>(entity);
 
-                    var land = new LandEvent(null, true);
-                    RaiseLocalEvent(entity, ref land);
+                if (raise && !flying)
+                {
+                    if (hard)
+                    {
+                        var hitEv = new ZLZLevelHitEvent(-zPhysicsComponent.Velocity);
+                        RaiseLocalEvent(entity, ref hitEv);
+                    }
+
+                    if (hard || arc != null)
+                    {
+                        var land = new LandEvent(null, true);
+                        RaiseLocalEvent(entity, ref land);
+                    }
                 }
 
-                if (float.Abs(zPhysicsComponent.Velocity) < zPhysicsComponent.SleepThreshold)
+                if (flying || float.Abs(zPhysicsComponent.Velocity) < zPhysicsComponent.SleepThreshold)
                 {
                     zPhysicsComponent.Velocity = 0;
                     if (!vertical.Supported)
@@ -188,7 +204,8 @@ public abstract partial class ZLSharedZLevelsSystem
         if (float.Abs(oldHeight - zPhysicsComponent.LocalPosition) > 0.001f)
             DirtyField(entity, zPhysicsComponent, nameof(ZLZPhysicsComponent.LocalPosition));
 
-        if (zPhysicsComponent.VelocityGravity)
+        // Stock keeps what is thrown in the air to the end, so that the floor does not slow it.
+        if (zPhysicsComponent.VelocityGravity && !flying)
         {
             var targetStatus = distanceToGround > AirborneHeightThreshold ? BodyStatus.InAir : BodyStatus.OnGround;
             if (entity.Comp2.BodyStatus != targetStatus)

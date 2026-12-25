@@ -627,9 +627,9 @@ public sealed class ZLPhysics3DFallTest : ZLPhysics3DLevelsTest
     }
 
     [Test]
-    public async Task AThrownItemKeepsItsHeight()
+    public async Task Without3DAThrownItemKeepsItsHeight()
     {
-        await Start();
+        await Start(physics3D: false);
         EntityUid body = default;
         await Server.WaitPost(() =>
         {

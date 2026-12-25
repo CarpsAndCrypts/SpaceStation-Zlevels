@@ -1,3 +1,5 @@
+using Content.Shared.ZL.Throwing;
+using Content.Shared.Throwing;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -30,6 +32,28 @@ namespace Content.IntegrationTests.Tests.ZL.Physics3D;
 public sealed class ZLPeople3DTest : ZLPeopleTest
 {
     private const float TableTop = 1f;
+
+    /// <summary>A shove, a leap, an explosion: the client has the same arc.</summary>
+    [Test]
+    public async Task AThrownPlayerAgrees()
+    {
+        var player = await Start(6, x: -4);
+        await Server.WaitPost(() => SEntMan.System<ThrowingSystem>().TryThrow(player, new Vector2(5f, 0f), 8f, player));
+        var highest = 0f;
+        for (var tick = 0; tick < 60; tick++)
+        {
+            await RunTicksSync(1);
+            await Client.WaitPost(() => highest = MathF.Max(highest, ClientAt(player).Z));
+        }
+
+        Assert.That(highest, Is.InRange(0.3f, 0.8f));
+        await AssertAgree(player);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(ClientAt(player).X, Is.GreaterThan(0.5f));
+            Assert.That(CEntMan.HasComponent<ZLThrowArcComponent>(OnClient(player)), Is.False);
+        });
+    }
 
     [TestCase("MobHuman", 1f)]
     [TestCase("MobMouse", 0.8f)]

@@ -19,6 +19,7 @@
   components:
   - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
     height: 1
+    lookHeight: 1.9
   - type: ZLJumper # SpaceStation-Zlevels: jumps with a key
   - type: DamageVisuals
     thresholds: [ 10, 20, 30, 50, 70, 100 ]

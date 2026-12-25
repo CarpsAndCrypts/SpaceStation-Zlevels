@@ -33,6 +33,15 @@ public abstract partial class ZLSharedZLevelsSystem
         return target.Comp.LocalPosition - target.Comp.CachedGroundHeight;
     }
 
+    /// <summary>
+    /// SpaceStation-Zlevels: whether something whose throw is over is still in the air, so that its landing is for vertical
+    /// physics to report.
+    /// </summary>
+    public bool LandsLater(EntityUid uid)
+    {
+        return DistanceToGround(uid) > (_arcQuery.HasComp(uid) ? AirborneHeightThreshold : 0.5f);
+    }
+
     /// <summary>Scratch for <see cref="OnTileChanged"/>. Holds nothing between calls.</summary>
     private readonly HashSet<EntityUid> _onChangedTile = new();
 

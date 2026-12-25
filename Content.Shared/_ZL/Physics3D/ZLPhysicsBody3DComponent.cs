@@ -18,6 +18,12 @@ public sealed partial class ZLPhysicsBody3DComponent : Component
     [DataField]
     public float Height = 1f;
 
+    /// <summary>
+    /// How high it is for what is thrown, if it looks higher than its body is. In metres, while it stands.
+    /// </summary>
+    [DataField]
+    public float? LookHeight;
+
     [DataField]
     public float Restitution;
 
