@@ -14,4 +14,8 @@ public sealed partial class ZLZVisualHeightComponent : Component
     /// <summary>The level <see cref="VisualPosition"/> is measured from, so a level change does not jump.</summary>
     [ViewVariables]
     public int VisualLevel;
+
+    /// <summary>The render order last given to its sprite for its height.</summary>
+    [ViewVariables]
+    public uint RenderOrder;
 }

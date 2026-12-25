@@ -6,6 +6,7 @@
 using System.Numerics;
 using Content.Client.ZL.Core.Overlays;
 using Content.Shared.ZL.Core;
+using Content.Shared.ZL.Physics3D;
 using Content.Shared.Camera;
 using Content.Shared.StatusEffectNew.Components;
 using Robust.Client.GameObjects;
@@ -61,6 +62,15 @@ public sealed partial class ZLClientZLevelsSystem : ZLSharedZLevelsSystem
     {
         if (ent.Comp.LocalPosition != 0f)
             MarkVisual(ent);
+    }
+
+    /// <summary>
+    /// SpaceStation-Zlevels: the render order of a sprite drawn at this height, in levels. The engine takes a sprite higher up
+    /// the screen for one further back, so without it the upper of two raised crates is drawn behind the lower.
+    /// </summary>
+    public static uint HeightOrder(float height)
+    {
+        return height <= 0f ? 0 : 1 + (uint) MathF.Round(height * ZLPhysics3DSystem.LevelHeight * 100f);
     }
 
     private void MarkVisual(Entity<ZLZPhysicsComponent> ent)
@@ -190,6 +200,14 @@ internal sealed partial class ZLClientZLevelsPreAnimSystem : EntitySystem
             {
                 _sprite.SetOffset((uid, sprite), zPhys.SpriteOffsetDefault);
                 _sprite.SetDrawDepth((uid, sprite), height > 0 ? (int)Shared.DrawDepth.DrawDepth.OverMobs : zPhys.DrawDepthDefault);
+
+                // One that something else set (a drag, a hand) is left alone.
+                if (_visualQuery.TryComp(uid, out var drawn) &&
+                    (sprite.RenderOrder == 0 || sprite.RenderOrder == drawn.RenderOrder))
+                {
+                    drawn.RenderOrder = ZLClientZLevelsSystem.HeightOrder(height);
+                    sprite.RenderOrder = drawn.RenderOrder;
+                }
             }
 
             zPhys.VisualZApplied = height != 0f;
