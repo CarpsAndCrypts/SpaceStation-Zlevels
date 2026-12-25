@@ -3,12 +3,15 @@
 // CarpFinder and SpaceStation-Zlevels changes (birdie412): names and namespaces, and whatever each file's comments say.
 
 using Content.Shared.Throwing;
+using Content.Shared.ZL.Physics3D;
 using Robust.Shared.Physics.Components;
 
 namespace Content.Shared.ZL.Core;
 
 public abstract partial class ZLSharedZLevelsSystem
 {
+    [Dependency] private ZLPhysics3DSystem _physics3D = default!;
+
     /// <summary>The awake bodies of one step. Holds nothing between steps.</summary>
     private readonly List<EntityUid> _stepScratch = new();
 
@@ -60,6 +63,28 @@ public abstract partial class ZLSharedZLevelsSystem
         _stepScratch.Clear();
     }
 
+    /// <summary>
+    /// SpaceStation-Zlevels: the vertical speed a body has after one step of gravity and whatever else moves it up or down,
+    /// before it meets anything.
+    /// </summary>
+    public float StepVelocity(Entity<ZLZPhysicsComponent> ent, float frameTime)
+    {
+        var velocity = ent.Comp.Velocity;
+
+        if (ent.Comp.VelocityGravity)
+            velocity -= ZGravityForce * ent.Comp.GravityMultiplier * frameTime;
+
+        if (ent.Comp.VelocityRaiseEvent)
+        {
+            var velocityEvent = new ZLGetZVelocityEvent(ent, frameTime);
+            RaiseLocalEvent(ent, ref velocityEvent);
+
+            velocity += velocityEvent.VelocityDelta * frameTime;
+        }
+
+        return velocity;
+    }
+
     private void ProcessZPhysics(Entity<ZLZPhysicsComponent, PhysicsComponent> entity, float frameTime, bool prediction)
     {
         var zPhysicsComponent = entity.Comp1;
@@ -71,18 +96,18 @@ public abstract partial class ZLSharedZLevelsSystem
         var oldVelocity = zPhysicsComponent.Velocity;
         var oldHeight = zPhysicsComponent.LocalPosition;
 
-        if (zPhysicsComponent.VelocityGravity)
-            zPhysicsComponent.Velocity -= ZGravityForce * zPhysicsComponent.GravityMultiplier * frameTime;
-
-        if (zPhysicsComponent.VelocityRaiseEvent)
+        // SpaceStation-Zlevels: a 3D body has been moved by BEPU already. What follows is the same for both.
+        if (_physics3D.TryGetVertical(entity, out var vertical))
         {
-            var velocityEvent = new ZLGetZVelocityEvent((entity, zPhysicsComponent), frameTime);
-            RaiseLocalEvent(entity, ref velocityEvent);
-
-            zPhysicsComponent.Velocity += velocityEvent.VelocityDelta * frameTime;
+            zPhysicsComponent.Velocity = vertical.Velocity;
+            zPhysicsComponent.LocalPosition = vertical.Height;
+        }
+        else
+        {
+            zPhysicsComponent.Velocity = StepVelocity((entity, zPhysicsComponent), frameTime);
+            zPhysicsComponent.LocalPosition += zPhysicsComponent.Velocity * frameTime;
         }
 
-        zPhysicsComponent.LocalPosition += zPhysicsComponent.Velocity * frameTime;
         var distanceToGround = zPhysicsComponent.LocalPosition - zPhysicsComponent.CachedGroundHeight;
 
         if (zPhysicsComponent.AutoStep && distanceToGround < 0)
@@ -90,6 +115,9 @@ public abstract partial class ZLSharedZLevelsSystem
 
         if (zPhysicsComponent.CachedStickyGround)
             zPhysicsComponent.LocalPosition -= distanceToGround;
+
+        if (vertical.Supported)
+            distanceToGround = 0f;
 
         if (zPhysicsComponent is { Velocity: < 0, Fallable: true })
         {
@@ -107,7 +135,8 @@ public abstract partial class ZLSharedZLevelsSystem
                 if (float.Abs(zPhysicsComponent.Velocity) < zPhysicsComponent.SleepThreshold)
                 {
                     zPhysicsComponent.Velocity = 0;
-                    zPhysicsComponent.LocalPosition = zPhysicsComponent.CachedGroundHeight;
+                    if (!vertical.Supported)
+                        zPhysicsComponent.LocalPosition = zPhysicsComponent.CachedGroundHeight;
                 }
                 else
                 {
@@ -130,18 +159,16 @@ public abstract partial class ZLSharedZLevelsSystem
             }
         }
 
-        if (zPhysicsComponent.LocalPosition >= 1)
+        if (vertical.HitCeiling)
+        {
+            HitCeiling((entity, zPhysicsComponent), raise);
+        }
+        else if (zPhysicsComponent.LocalPosition >= 1)
         {
             if (HasTileAbove(entity))
             {
-                // SpaceStation-Zlevels: meeting a ceiling is not a landing, so it raises its own event and deals no fall damage.
-                if (raise && float.Abs(zPhysicsComponent.Velocity) >= ImpactVelocityLimit)
-                {
-                    var ceilingEv = new ZLZLevelCeilingHitEvent(zPhysicsComponent.Velocity);
-                    RaiseLocalEvent(entity, ref ceilingEv);
-                }
                 zPhysicsComponent.LocalPosition = 1;
-                zPhysicsComponent.Velocity = -zPhysicsComponent.Velocity * zPhysicsComponent.Bounciness;
+                HitCeiling((entity, zPhysicsComponent), raise);
             }
             else if (_net.IsServer && TryMoveUp(entity))
             {
@@ -172,13 +199,28 @@ public abstract partial class ZLSharedZLevelsSystem
             }
         }
 
-        SleepUpdate((entity, entity.Comp1), frameTime, raise);
+        SleepUpdate((entity, entity.Comp1), frameTime, raise, vertical.Supported);
+    }
+
+    /// <summary>
+    /// SpaceStation-Zlevels: meeting a ceiling is not a landing, so it raises its own event and deals no fall damage.
+    /// </summary>
+    private void HitCeiling(Entity<ZLZPhysicsComponent> ent, bool raise)
+    {
+        if (raise && float.Abs(ent.Comp.Velocity) >= ImpactVelocityLimit)
+        {
+            var ceilingEv = new ZLZLevelCeilingHitEvent(ent.Comp.Velocity);
+            RaiseLocalEvent(ent, ref ceilingEv);
+        }
+
+        ent.Comp.Velocity = -ent.Comp.Velocity * ent.Comp.Bounciness;
     }
 
     /// <param name="counts">False on a re-run of a predicted tick, which must not add to the rest time again.</param>
-    private void SleepUpdate(Entity<ZLZPhysicsComponent> entity, float frameTime, bool counts)
+    /// <param name="supported">It rests on a 3D body or a table, say, and not on its level's ground.</param>
+    private void SleepUpdate(Entity<ZLZPhysicsComponent> entity, float frameTime, bool counts, bool supported)
     {
-        var distanceToGround = entity.Comp.LocalPosition - entity.Comp.CachedGroundHeight;
+        var distanceToGround = supported ? 0f : entity.Comp.LocalPosition - entity.Comp.CachedGroundHeight;
         var almostStopped = float.Abs(entity.Comp.Velocity) < entity.Comp.SleepThreshold && float.Abs(distanceToGround) <= 0.01f;
 
         if (!almostStopped)

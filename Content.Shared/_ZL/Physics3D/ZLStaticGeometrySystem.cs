@@ -143,6 +143,12 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         return body.Frame == chunk.Frame || body.FrameStill && chunk.Still;
     }
 
+    /// <summary>Whether a body on this map has its top in the floor of the level above.</summary>
+    internal bool ReachesIntoCeiling(EntityUid map, float bottom, float height)
+    {
+        return bottom + height > LevelBottom(map) + ZLPhysics3DSystem.LevelHeight - SlabThickness;
+    }
+
     /// <summary>The ship that a grid is a deck of, or the grid itself, and whether it is standing still.</summary>
     internal (EntityUid Frame, bool Still) GetFrame(EntityUid grid)
     {

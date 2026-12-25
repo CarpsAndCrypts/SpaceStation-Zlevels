@@ -1,7 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared.Friction;
 using Content.Shared.Physics.Controllers;
+using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Collision.Shapes;
@@ -24,6 +27,18 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>Box2D's own step lands a body this close to where its velocity says. Further off, something moved it.</summary>
     private const float MovedAway = 0.25f;
 
+    /// <summary>What a body touches carries it, or is over it, when the contact points this much up or down.</summary>
+    private const float Upright = 0.7f;
+
+    /// <summary>How much a body's height changes before Box2D is asked again what it meets, in metres.</summary>
+    private const float HeightStep = 0.01f;
+
+    /// <summary>How much lower a body on an edge is loaded, in metres.</summary>
+    private const float EdgeProbe = 0.03f;
+
+    /// <summary>A body this little under its level's floor, in levels, rests on the edge of it and has not fallen.</summary>
+    private const float EdgeSink = 0.05f;
+
     /// <summary>What hits a wall slower than this does not bounce, in m/s.</summary>
     private const float BounceSpeed = 1f;
 
@@ -36,7 +51,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
     [Dependency] private SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private SharedTransformSystem _xforms = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private ZLSharedZLevelsSystem _levels = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
+    [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
     [Dependency] private EntityQuery<JointComponent> _jointQuery = default!;
@@ -55,7 +73,44 @@ public sealed partial class ZLPhysics3DController : VirtualController
         // The movement controllers run before tile friction, so this is after every wanted velocity is set.
         UpdatesAfter.Add(typeof(TileFrictionController));
         UpdatesAfter.Add(typeof(SharedConveyorController));
+
+        // Vertical physics takes the heights from here.
+        UpdatesBefore.Add(typeof(ZLZPhysicsController));
         base.Initialize();
+
+        _geometry.Rebuilt += OnRebuilt;
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _geometry.Rebuilt -= OnRebuilt;
+    }
+
+    /// <summary>What a body stood on may be gone.</summary>
+    private void OnRebuilt(Box2 bounds, EntityUid map)
+    {
+        var world = _worlds.GetWorld(map);
+        foreach (var (uid, state) in _worlds.Bodies)
+        {
+            if (state.World == world && bounds.Contains(new Vector2(state.Entity.Position.X, state.Entity.Position.Y)))
+                _levels.WakeBody(uid);
+        }
+    }
+
+    /// <summary>Wakes a body at rest on another that has moved or gone.</summary>
+    private void CheckSupporter(EntityUid uid, ZLBody3DState state)
+    {
+        if (state.Supporter is not { } supporter || _levels.IsAwake(uid))
+            return;
+
+        if (_worlds.Bodies.TryGetValue(supporter, out var other)
+            && other.World == state.World
+            && (other.Entity.Position - state.SupporterPosition).Length() < HeightStep)
+            return;
+
+        state.Supporter = null;
+        _levels.WakeBody(uid);
     }
 
     public override void UpdateBeforeSolve(bool prediction, float frameTime)
@@ -112,6 +167,11 @@ public sealed partial class ZLPhysics3DController : VirtualController
             _worlds.Remove(uid);
         }
 
+        foreach (var (uid, state) in _worlds.Bodies)
+        {
+            CheckSupporter(uid, state);
+        }
+
         _worlds.DropEmptyWorlds();
 
         foreach (var uid in _refilter)
@@ -156,7 +216,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         if (!_worlds.Bodies.TryGetValue(ent, out var state))
         {
-            state = Create(ent.Comp, radius);
+            state = Create(ent, radius);
             _worlds.Bodies.Add(ent, state);
         }
 
@@ -176,13 +236,30 @@ public sealed partial class ZLPhysics3DController : VirtualController
         ReadFixtures(ent, state);
 
         var bottom = _worlds.BottomOf(ent);
+        if (state.Height != ent.Comp.Height)
+            state.FilteredBottom = float.NaN;
+
         if (state.Bottom != bottom || state.Height != ent.Comp.Height)
         {
             state.Bottom = bottom;
             state.Height = ent.Comp.Height;
             state.Entity.Height = ent.Comp.Height;
+        }
+
+        if (!(MathF.Abs(state.FilteredBottom - bottom) < HeightStep))
+        {
+            state.FilteredBottom = bottom;
             _refilter.Add(ent);
         }
+
+        if (!_geometry.ReachesIntoCeiling(map, bottom, state.Height))
+            state.InCeiling = false;
+        else if (!(MathF.Abs(bottom - state.LeftAt) < EdgeSink))
+            state.InCeiling = true;
+
+        state.LeftAt = bottom;
+        state.OnSlope = _zPhysicsQuery.TryComp(ent, out var height)
+                        && (height.InStairwell || height.CachedStickyGround || height.CachedGroundHeight % 1f != 0f);
 
         state.Entity.Material.Bounciness = ent.Comp.Restitution;
         state.Entity.Material.KineticFriction = ent.Comp.Friction;
@@ -207,7 +284,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
             }
         }
 
-        var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
+        var lowered = state.OnEdge ? EdgeProbe : 0f;
+        var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom - lowered + state.Height / 2f);
         if (moved || !((state.Entity.Position - centre).LengthSquared() <= 1e-8f))
             state.Entity.Position = centre;
 
@@ -265,9 +343,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
         return largest > 0f;
     }
 
-    private ZLBody3DState Create(ZLPhysicsBody3DComponent body, float radius)
+    private ZLBody3DState Create(Entity<ZLPhysicsBody3DComponent> body, float radius)
     {
-        var entity = new Cylinder(new BepuMath.Vector3(), body.Height, radius)
+        var entity = new Cylinder(new BepuMath.Vector3(), body.Comp.Height, radius)
         {
             // BEPU's cylinders stand along Y; up is Z here.
             Orientation = BepuMath.Quaternion.CreateFromAxisAngle(BepuMath.Vector3.UnitX, MathF.PI / 2f),
@@ -277,7 +355,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
         // The game's floor friction is damping on PhysicsComponent; see GetVelocity. BEPU adds none of its own.
         entity.LinearDamping = 0f;
 
-        var state = new ZLBody3DState { Entity = entity };
+        // A fast fall moves a body most of its own height in a step.
+        entity.PositionUpdateMode = PositionUpdateMode.Continuous;
+
+        var state = new ZLBody3DState { Owner = body, Entity = entity };
         entity.CollisionInformation.Tag = state;
         return state;
     }
@@ -330,7 +411,12 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 _bodies.SetLinearVelocity(uid, velocity, body: physics);
             }
 
-            state.Given = new BepuMath.Vector3(velocity.X, velocity.Y, 0f);
+            state.Vertical = null;
+            var rise = 0f;
+            if (state.Dynamic && FallsHere(uid, state, out var height))
+                rise = Math.Clamp(_levels.StepVelocity((uid, height), frameTime), -ZLSharedZLevelsSystem.ZVelocityLimit, ZLSharedZLevelsSystem.ZVelocityLimit);
+
+            state.Given = new BepuMath.Vector3(velocity.X, velocity.Y, rise * ZLPhysics3DSystem.LevelHeight);
             state.Entity.LinearVelocity = state.Given;
         }
 
@@ -341,7 +427,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             if (!state.Dynamic || TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var physics))
                 continue;
 
-            var result = Rebound(uid, state);
+            var result = Rebound(uid, state, out var supported, out var hitCeiling);
             var velocity = new Vector2(result.X, result.Y);
             var end = state.Entity.Position;
 
@@ -354,11 +440,17 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 continue;
             }
 
-            // Against anything BEPU does not have, a player say, Box2D's result stands.
-            if (TouchesHard(uid, state, outsidersOnly: true))
+            if (!TryGetCarriedPosition(uid, state, physics, frameTime, out var carried))
                 continue;
 
-            if (!TryGetCarriedPosition(uid, state, physics, frameTime, out var carried))
+            if (FallsHere(uid, state, out var height))
+            {
+                state.Vertical = GetVertical(state, height, result.Z, supported, hitCeiling);
+                state.LeftAt = state.Bottom + (state.Vertical.Value.Height - height.LocalPosition) * ZLPhysics3DSystem.LevelHeight;
+            }
+
+            // Against anything BEPU does not have, a player say, Box2D's result stands.
+            if (TouchesHard(uid, state, outsidersOnly: true))
                 continue;
 
             var moved = new Vector2(state.Entity.Position.X, state.Entity.Position.Y) - state.LoadedWorld;
@@ -370,21 +462,59 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
     }
 
+    /// <summary>Whether BEPU moves this body up and down now. Not one at rest, nor one in the air on a throw.</summary>
+    private bool FallsHere(EntityUid uid, ZLBody3DState state, [NotNullWhen(true)] out ZLZPhysicsComponent? height)
+    {
+        return _zPhysicsQuery.TryComp(uid, out height)
+               && !height.Disabled
+               && _levels.IsAwake(uid)
+               && _zMapQuery.HasComp(Transform(uid).MapUid);
+    }
+
+    private static ZLVerticalResult GetVertical(
+        ZLBody3DState state,
+        ZLZPhysicsComponent height,
+        float rise,
+        bool supported,
+        bool hitCeiling)
+    {
+        // By how much it moved, so that a height a hit handler gave it stands.
+        var moved = state.Entity.Position.Z - state.Height / 2f - state.Bottom;
+        var local = height.LocalPosition + moved / ZLPhysics3DSystem.LevelHeight;
+
+        // A body over a hole stops level with the floor for a step, or it would be past the edge before BEPU sees it, and
+        // stays there while the edge holds it.
+        state.OnEdge = height.CachedGroundHeight < 0f
+                       && (supported
+                           ? state.OnEdge || local is < 0f and > -EdgeSink
+                           : !state.OnEdge && height.LocalPosition > 0f && local < 0f);
+        if (state.OnEdge)
+            local = 0f;
+
+        var velocity = (supported || hitCeiling ? state.Given.Z : rise) / ZLPhysics3DSystem.LevelHeight;
+        return new ZLVerticalResult(velocity, local, supported, hitCeiling);
+    }
+
     /// <summary>
     /// A body's velocity after what it hit of the level itself. BEPU parts things that overlap by giving them speed, which
     /// would stay on the body, and lets one that it stops just short of a wall lose its bounce. So the speed away from each
     /// wall is worked out here, from the speed the body came with.
     /// </summary>
-    private BepuMath.Vector3 Rebound(EntityUid uid, ZLBody3DState state)
+    /// <param name="supported">Something under the body carries it.</param>
+    /// <param name="hitCeiling">Something over the body stopped it.</param>
+    private BepuMath.Vector3 Rebound(EntityUid uid, ZLBody3DState state, out bool supported, out bool hitCeiling)
     {
+        supported = false;
+        hitCeiling = false;
+        state.Supporter = _levels.IsAwake(uid) ? null : state.Supporter;
+
         var velocity = state.Entity.LinearVelocity;
         var own = state.Entity.CollisionInformation;
         var restitution = _bodyQuery.CompOrNull(uid)?.Restitution ?? 0f;
 
         foreach (var pair in own.Pairs)
         {
-            if ((pair.CollidableA == own ? pair.CollidableB : pair.CollidableA)?.Tag is not ZLStaticChunk)
-                continue;
+            var other = (pair.CollidableA == own ? pair.CollidableB : pair.CollidableA)?.Tag;
 
             foreach (var info in pair.Contacts)
             {
@@ -393,6 +523,24 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
                 // BEPU's normals point at the second of the pair, so this one is away from the wall.
                 var normal = info.Pair.EntityA == state.Entity ? -info.Contact.Normal : info.Contact.Normal;
+
+                // Vertical physics makes the landing or the bounce of these.
+                if (MathF.Abs(normal.Z) > Upright)
+                {
+                    supported |= normal.Z > 0f && state.Given.Z <= 0f;
+                    hitCeiling |= normal.Z < 0f && state.Given.Z > 0f;
+
+                    if (normal.Z > 0f && other is ZLBody3DState under)
+                    {
+                        state.Supporter = under.Owner;
+                        state.SupporterPosition = under.Entity.Position;
+                    }
+
+                    continue;
+                }
+
+                if (other is not ZLStaticChunk)
+                    continue;
 
                 var before = BepuMath.Vector3.Dot(state.Given, normal);
                 var after = BepuMath.Vector3.Dot(velocity, normal);

@@ -14,7 +14,7 @@ public abstract partial class ZLSharedZLevelsSystem
     public const float ZLevelOffset = 0.7f;
 
     public const float ZGravityForce = 9.8f;
-    private const float ZVelocityLimit = 20.0f;
+    public const float ZVelocityLimit = 20.0f;
 
     /// <summary>
     /// The minimum speed required to trigger LandEvent events.

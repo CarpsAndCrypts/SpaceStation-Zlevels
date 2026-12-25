@@ -135,6 +135,21 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>Whether BEPU moves this entity on this side, rather than only colliding others with it.</summary>
     public bool OwnsMotion(EntityUid uid) => Bodies.TryGetValue(uid, out var state) && state.Dynamic;
 
+    /// <summary>
+    /// What BEPU did to this body's height in the step just made. Can be had once. False for a body it did not move up or
+    /// down, which vertical physics then steps itself.
+    /// </summary>
+    public bool TryGetVertical(EntityUid uid, out ZLVerticalResult result)
+    {
+        result = default;
+        if (!Bodies.TryGetValue(uid, out var state) || state.Vertical is not { } vertical)
+            return false;
+
+        state.Vertical = null;
+        result = vertical;
+        return true;
+    }
+
     internal void Remove(EntityUid uid)
     {
         if (Bodies.Remove(uid, out var state))
@@ -253,9 +268,8 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
                       && (first is ZLBody3DState ? second : first) switch
                       {
                           ZLStaticChunk chunk => ZLStaticGeometrySystem.SharesFrame(body, chunk),
-                          ZLStaticPiece piece => !piece.Owner.IsValid()
-                                                 || (body.Mask & piece.Layer) != 0
-                                                 || (piece.Mask & body.Layer) != 0,
+                          ZLStaticPiece { Owner.Valid: false } => !body.OnSlope && !body.InCeiling,
+                          ZLStaticPiece piece => (body.Mask & piece.Layer) != 0 || (piece.Mask & body.Layer) != 0,
                           _ => false,
                       };
 

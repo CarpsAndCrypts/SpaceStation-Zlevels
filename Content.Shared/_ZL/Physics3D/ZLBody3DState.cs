@@ -7,9 +7,20 @@ using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
 
 namespace Content.Shared.ZL.Physics3D;
 
+/// <summary>What a BEPU step did to a body's height.</summary>
+/// <param name="Velocity">
+/// In levels per second. For a body that something stopped, the speed it arrived with, which vertical physics makes a
+/// landing or a bounce of.
+/// </param>
+/// <param name="Height">Its new height on its level, 0 to 1.</param>
+/// <param name="Supported">It stands on something, which need not be its level's floor.</param>
+/// <param name="HitCeiling">Its top met something.</param>
+public readonly record struct ZLVerticalResult(float Velocity, float Height, bool Supported, bool HitCeiling);
+
 /// <summary>One 3D body's BEPU entity and what was carried over from the last tick. Never networked.</summary>
 public sealed class ZLBody3DState
 {
+    public required EntityUid Owner;
     public required Cylinder Entity;
 
     /// <summary>The world <see cref="Entity"/> is in.</summary>
@@ -26,6 +37,34 @@ public sealed class ZLBody3DState
     /// <summary>Height of the bottom above the floor of depth 0, in metres. Not a number until first loaded.</summary>
     public float Bottom = float.NaN;
     public float Height;
+
+    /// <summary>The height Box2D last chose its contacts by.</summary>
+    public float FilteredBottom = float.NaN;
+
+    /// <summary>In a stairwell or on a slope, where the z-levels' own ground carries it through the floor above.</summary>
+    public bool OnSlope;
+
+    /// <summary>
+    /// Something put the body where its top is inside the floor above. BEPU would push it out through that floor, so it
+    /// meets none until it is clear.
+    /// </summary>
+    public bool InCeiling;
+
+    /// <summary>The height the last step left it at, to notice it being put somewhere else.</summary>
+    public float LeftAt = float.NaN;
+
+    /// <summary>
+    /// Over a hole and level with the floor round it, which may hold it by its edge. BEPU sees only what overlaps, so the
+    /// body is loaded a little lower than it is.
+    /// </summary>
+    public bool OnEdge;
+
+    /// <summary>What this step did to the body's height, until vertical physics takes it.</summary>
+    public ZLVerticalResult? Vertical;
+
+    /// <summary>The 3D body it stands on and where that was, to notice it leave.</summary>
+    public EntityUid? Supporter;
+    public Bepu.BEPUutilities.Vector3 SupporterPosition;
 
     /// <summary>What <see cref="Entity"/> was last given, to notice a change on the component.</summary>
     public float Mass;
