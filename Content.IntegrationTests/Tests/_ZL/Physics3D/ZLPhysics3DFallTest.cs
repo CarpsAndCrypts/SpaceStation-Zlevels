@@ -429,6 +429,58 @@ public sealed class ZLPhysics3DFallTest : GameTest
     }
 
     [Test]
+    public async Task ACrateFallsBetweenDecksOfAMovingShip()
+    {
+        await Start();
+        EntityUid crate = default, jumper = default;
+
+        await Server.WaitPost(() =>
+        {
+            Open(1, 0, 0);
+            var connector = Spawn("ZLZGridConnector", 0, 5, 5);
+            Assert.That(Transforms.AnchorEntity(connector));
+        });
+        await RunTicksSync(3);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Levels.TryGetGridNetwork(_levels[0].Grid, out _));
+            foreach (var (_, _, grid) in _levels)
+            {
+                var body = SEntMan.GetComponent<PhysicsComponent>(grid);
+                Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
+                Physics.SetLinearDamping(grid, body, 0f);
+                Physics.SetLinearVelocity(grid, new Vector2(10f, 0f), body: body);
+            }
+        });
+        await RunTicksSync(3);
+        await Server.WaitPost(() =>
+        {
+            crate = Spawn("ZLTestFallingCrate", 1, 0, 0);
+            jumper = Spawn("ZLTestFallingCrate", 0, 3, 0);
+            Levels.SetZVelocity(jumper, 10f);
+        });
+
+        var highest = 0f;
+        for (var i = 0; i < 60; i++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() => highest = MathF.Max(highest, Height(jumper)));
+        }
+
+        Assert.That(highest, Is.InRange(1f, 1.75f), "The deck above is its ceiling.");
+
+        await Server.WaitAssertion(() =>
+        {
+            var deck = _levels[0].Grid;
+            Assert.That(Transforms.GetWorldPosition(deck).X, Is.GreaterThan(10f), "The ship flew.");
+            Assert.That(SEntMan.GetComponent<TransformComponent>(crate).ParentUid, Is.EqualTo(deck.Owner));
+            Assert.That(Log(crate).Hits, Is.Not.Empty);
+            var place = SEntMan.GetComponent<TransformComponent>(crate).LocalPosition;
+            Assert.That((place - new Vector2(0.5f, 0.5f)).Length(), Is.LessThan(0.2f));
+        });
+    }
+
+    [Test]
     public async Task ACrateSlidesSmoothlyAcrossTiles()
     {
         await Start();

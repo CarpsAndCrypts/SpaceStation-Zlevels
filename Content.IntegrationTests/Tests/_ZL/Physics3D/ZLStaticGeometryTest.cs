@@ -12,6 +12,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Utility;
@@ -410,6 +411,89 @@ public sealed class ZLStaticGeometryTest : GameTest
             Assert.That(grids, Has.Count.EqualTo(2), "The grid split.");
             Assert.That(Geometry.GridOf(wall), Is.EqualTo(SEntMan.GetComponent<TransformComponent>(wall).GridUid));
         });
+    }
+
+    /// <summary>Has a grid fly, with nothing to slow it down.</summary>
+    private void Fly(EntityUid grid, Vector2 velocity, float spin = 0f)
+    {
+        var body = SEntMan.GetComponent<PhysicsComponent>(grid);
+        Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
+        Physics.SetLinearDamping(grid, body, 0f);
+        Physics.SetAngularDamping(grid, body, 0f);
+        Physics.SetLinearVelocity(grid, velocity, body: body);
+        Physics.SetAngularVelocity(grid, spin, body: body);
+    }
+
+    private Vector2 OnGrid(EntityUid uid) => SEntMan.GetComponent<TransformComponent>(uid).LocalPosition;
+
+    [Test]
+    public async Task AWallOnAMovingTurningShuttleStopsItsCrate()
+    {
+        await Start();
+        EntityUid wall = default, crate = default, ball = default;
+
+        await Server.WaitPost(() =>
+        {
+            wall = Spawn("WallSolid", 4);
+            Spawn("WallSolid", 4, 2);
+            crate = Spawn("ZLTestBody3D", 1);
+            ball = Spawn("ZLTestBouncyBody3D", 1, 2);
+            Fly(Grid, new Vector2(10f, 0f), 0.5f);
+            Push(ball, 4f);
+        });
+
+        for (var i = 0; i < 60; i++)
+        {
+            // At the wall, whichever way that is now.
+            await Server.WaitPost(() => Physics.SetLinearVelocity(crate,
+                Transforms.GetWorldRotation(Grid).RotateVec(new Vector2(4f, 0f))));
+            await RunTicksSync(1);
+
+            // Box2D alone would leave it at the wall.
+            if (i == 30)
+                await Server.WaitAssertion(() => Assert.That(OnGrid(ball).X, Is.LessThan(2.5f), "It came back."));
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Worlds.IsSimulated(crate) && Geometry.HasCollider(wall));
+            Assert.That(Transforms.GetWorldPosition(Grid).Length(), Is.GreaterThan(15f), "It flew.");
+            Assert.That(SEntMan.GetComponent<TransformComponent>(crate).ParentUid, Is.EqualTo(Grid));
+            Assert.That(OnGrid(wall).X - OnGrid(crate).X, Is.InRange(0.80f, 0.90f));
+            Assert.That(OnGrid(crate).Y, Is.EqualTo(OnGrid(wall).Y).Within(0.2f));
+        });
+    }
+
+    [Test]
+    public async Task AShuttlePassingALooseCrateDoesNotUseBepuForIt()
+    {
+        var ends = new Vector2[2];
+
+        for (var run = 0; run < 2; run++)
+        {
+            await Start();
+            await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, run == 1);
+            EntityUid crate = default;
+
+            await Server.WaitPost(() =>
+            {
+                // A shuttle with a wall for a nose, and a crate adrift in its way.
+                Spawn("WallSolid", 12);
+                crate = SEntMan.SpawnEntity("ZLTestBody3D", new MapCoordinates(new Vector2(15f, 0.5f), TestMap!.MapId));
+                Fly(Grid, new Vector2(5f, 0f));
+            });
+            await RunTicksSync(30);
+
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(Worlds.IsSimulated(crate), Is.EqualTo(run == 1));
+                Assert.That(SEntMan.GetComponent<TransformComponent>(crate).ParentUid, Is.EqualTo(TestMap!.MapUid));
+                ends[run] = Transforms.GetWorldPosition(crate);
+            });
+        }
+
+        Assert.That(ends[0].X, Is.GreaterThan(15.5f), "The shuttle hit it.");
+        Assert.That((ends[1] - ends[0]).Length(), Is.LessThan(0.2f));
     }
 
     [Test]
