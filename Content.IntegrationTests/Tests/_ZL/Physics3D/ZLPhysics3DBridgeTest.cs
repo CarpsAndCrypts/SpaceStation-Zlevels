@@ -282,6 +282,7 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
         });
     }
 
+    /// <summary>With floor friction, or the one in front would glide off and they would not be pressed together.</summary>
     [Test]
     public async Task APushedBodyRestsWithoutJitter()
     {
@@ -290,8 +291,8 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
 
         await Server.WaitPost(() =>
         {
-            a = Spawn("ZLTestBody3D", 0f);
-            b = Spawn("ZLTestBody3D", 1f);
+            a = Spawn("ZLPhysics3DTestCrate", 0f);
+            b = Spawn("ZLPhysics3DTestCrate", 1f);
         });
 
         await RunTicksSync(1);
@@ -334,9 +335,17 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
         await Server.WaitPost(() => Push(player, 3f));
         await RunTicksSync(1);
         await AssertSimulated(player);
-        await RunTicksSync(60);
+        await RunTicksSync(5);
 
+        // While it is still moving: at rest against a post, Box2D alone would agree too.
         var client = CEntMan.GetEntity(SEntMan.GetNetEntity(player));
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.System<ZLPhysics3DSystem>().OwnsMotion(client), "BEPU moves it on the client.");
+            Assert.That(CEntMan.GetComponent<PhysicsComponent>(client).LinearVelocity.X, Is.EqualTo(3f).Within(0.1f));
+        });
+        await RunTicksSync(55);
+
         var serverPosition = Vector2.Zero;
         var clientPosition = Vector2.Zero;
         var predicted = false;
@@ -528,6 +537,9 @@ public sealed partial class ZLTestHitComponent : Component
     public EntityUid? Bystander;
 
     public bool DeleteOnHit;
+
+    /// <summary>Run from inside the hit handler.</summary>
+    public Action OnHit;
 }
 
 public sealed partial class ZLTestHitSystem : EntitySystem
@@ -559,6 +571,8 @@ public sealed partial class ZLTestHitSystem : EntitySystem
     private void OnCollide(Entity<ZLTestHitComponent> ent, ref StartCollideEvent args)
     {
         Collisions.Add(ent);
+
+        ent.Comp.OnHit?.Invoke();
 
         if (ent.Comp.DeleteOnHit)
         {

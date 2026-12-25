@@ -33,6 +33,14 @@ public sealed class ZLBody3DState
     /// <summary>The velocity the game wants this tick.</summary>
     public Vector2 Wanted;
 
+    /// <summary>
+    /// Where the body was when it was loaded this tick, in its parent's terms, so that a parent that moves meanwhile
+    /// takes it along.
+    /// </summary>
+    public EntityUid Parent;
+    public Vector2 LoadedLocal;
+    public Vector2 LoadedWorld;
+
     public int HeightBand = int.MinValue;
 
     /// <summary>A hit was reported to this body this tick, so a handler may have changed its velocity.</summary>

@@ -389,6 +389,196 @@ public sealed class ZLPhysics3DWorldTest : GameTest
     }
 
     [Test]
+    public async Task ASlidingCrateStopsWhereBox2DWouldStopIt()
+    {
+        await Start();
+        var distances = new float[2];
+
+        for (var i = 0; i < 2; i++)
+        {
+            await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, i == 1);
+            EntityUid crate = default;
+            await Server.WaitPost(() =>
+            {
+                crate = Spawn("ZLPhysics3DTestCrate", 0f);
+                Push(crate, 8f);
+            });
+            await RunTicksSync(90);
+            await Server.WaitPost(() =>
+            {
+                Assert.That(Worlds.IsSimulated(crate), Is.EqualTo(i == 1));
+                Assert.That(SEntMan.GetComponent<PhysicsComponent>(crate).Awake, Is.False, "It came to rest.");
+                distances[i] = X(crate);
+                SEntMan.DeleteEntity(crate);
+            });
+        }
+
+        Assert.That(distances[0], Is.GreaterThan(0.2f));
+        Assert.That(distances[1], Is.EqualTo(distances[0]).Within(0.05f));
+    }
+
+    [Test]
+    public async Task TwoTouchingCratesComeToRest()
+    {
+        await Start();
+        EntityUid a = default, b = default;
+
+        await Server.WaitPost(() =>
+        {
+            a = Spawn("ZLPhysics3DTestCrate", 0f);
+            b = Spawn("ZLPhysics3DTestCrate", 0.68f);
+            Push(a, 5f);
+            Push(b, 5f);
+        });
+        await RunTicksSync(120);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(MathF.Abs(Speed(a)), Is.LessThan(0.01f));
+            Assert.That(MathF.Abs(Speed(b)), Is.LessThan(0.01f));
+            Assert.That(X(b), Is.LessThan(5f));
+        });
+    }
+
+    [Test]
+    public async Task ABodyTeleportedByAHitHandlerStaysThere([Values] bool sameMap)
+    {
+        await Start();
+        EntityUid body = default;
+        (EntityUid Map, MapId Id) other = default;
+
+        await Server.WaitPost(() =>
+        {
+            other = sameMap ? (TestMap!.MapUid, TestMap.MapId) : SecondMap();
+            Spawn("ZLTestPlainPad", 2f);
+            body = Spawn("ZLTestBody3D", 0f);
+            SEntMan.GetComponent<ZLTestHitComponent>(body).OnHit = () =>
+            {
+                Transforms.SetMapCoordinates(body, new MapCoordinates(new Vector2(8f, 0f), other.Id));
+                Push(body, 0f);
+            };
+            Push(body, 5f);
+        });
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(other.Map));
+            Assert.That(X(body), Is.EqualTo(8f).Within(0.3f));
+        });
+    }
+
+    [Test]
+    public async Task ABodyPutAwayByAHitHandlerStaysInside()
+    {
+        await Start();
+        EntityUid body = default, box = default;
+        var containers = SEntMan.System<SharedContainerSystem>();
+
+        await Server.WaitPost(() =>
+        {
+            box = Spawn("ZLTestPlainPad", 2f);
+            var slot = containers.EnsureContainer<Container>(box, "test");
+            body = Spawn("ZLTestBody3D", 0f);
+            SEntMan.GetComponent<ZLTestHitComponent>(body).OnHit = () => containers.Insert(body, slot);
+            Push(body, 5f);
+        });
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(containers.IsEntityInContainer(body));
+            Assert.That(Worlds.IsSimulated(body), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task ABodyAttachedToSomethingStaysAttached()
+    {
+        await Start();
+        EntityUid body = default, seat = default;
+
+        await Server.WaitPost(() =>
+        {
+            seat = SEntMan.SpawnEntity(null, new MapCoordinates(new Vector2(4f, 0f), TestMap!.MapId));
+            body = Spawn("ZLTestBody3D", 0f);
+        });
+        await RunTicksSync(2);
+
+        // What buckling does.
+        await Server.WaitPost(() => Transforms.SetCoordinates(body, new EntityCoordinates(seat, Vector2.Zero)));
+        await RunTicksSync(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<TransformComponent>(body).ParentUid, Is.EqualTo(seat));
+            Assert.That(Worlds.IsSimulated(body), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task AMovingTurningGridCarriesItsBodies()
+    {
+        await Start();
+        EntityUid body = default, grid = default;
+        var before = Vector2.Zero;
+
+        await Server.WaitPost(() =>
+        {
+            var map = Maps.CreateMap(out var id);
+            grid = Maps.CreateGridEntity(id);
+            Floor(grid);
+            Transforms.SetWorldRotation(grid, Angle.FromDegrees(90));
+            Physics.SetBodyType(grid, Robust.Shared.Physics.BodyType.Dynamic);
+            body = SEntMan.SpawnEntity("ZLPhysics3DTestCrate", new EntityCoordinates(grid, new Vector2(5f, 0f)));
+            Physics.SetLinearVelocity(grid, new Vector2(10f, 0f));
+            Physics.SetAngularVelocity(grid, 0.5f);
+            before = SEntMan.GetComponent<TransformComponent>(body).LocalPosition;
+        });
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+        {
+            var xform = SEntMan.GetComponent<TransformComponent>(body);
+            Assert.That(Transforms.GetWorldPosition(grid).X, Is.GreaterThan(3f), "The grid moved.");
+            Assert.That(Worlds.IsSimulated(body));
+            Assert.That(xform.ParentUid, Is.EqualTo(grid));
+            Assert.That(Vector2.Distance(xform.LocalPosition, before), Is.LessThan(0.1f));
+        });
+    }
+
+    [Test]
+    public async Task ABodyRestingAgainstAnotherCanBePulledAway()
+    {
+        await Start();
+        EntityUid pulled = default, puller = default;
+
+        await Server.WaitPost(() =>
+        {
+            pulled = Spawn("ZLTestBody3D", 5f);
+            Spawn("ZLTestBody3D", 5.68f);
+            puller = Spawn("ZLTestBody3D", 3.5f);
+        });
+        await RunTicksSync(5);
+        await Server.WaitPost(() =>
+        {
+            var joint = SEntMan.System<SharedJointSystem>().CreateDistanceJoint(pulled, puller);
+            joint.MaxLength = joint.Length;
+        });
+        for (var i = 0; i < 30; i++)
+        {
+            await Server.WaitPost(() => Push(puller, -3f));
+            await RunTicksSync(1);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(X(pulled), Is.LessThan(4f));
+            Assert.That(Worlds.IsSimulated(pulled), Is.False, "Box2D solves the joint, so Box2D has to move it.");
+        });
+    }
+
+    [Test]
     public async Task TheShapeSetsTheSize()
     {
         await Start();

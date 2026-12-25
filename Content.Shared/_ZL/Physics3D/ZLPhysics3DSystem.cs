@@ -123,6 +123,9 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         }
     }
 
+    /// <summary>Whether BEPU moves this entity on this side, rather than only colliding others with it.</summary>
+    public bool OwnsMotion(EntityUid uid) => Bodies.TryGetValue(uid, out var state) && state.Dynamic;
+
     internal void Remove(EntityUid uid)
     {
         if (Bodies.Remove(uid, out var state))

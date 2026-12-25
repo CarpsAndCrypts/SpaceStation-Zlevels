@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Friction;
+using Content.Shared.Physics.Controllers;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
@@ -20,8 +21,11 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>BEPU's shapes are this much thinner, so bodies it holds apart still overlap for Box2D.</summary>
     private const float Shrink = 0.02f;
 
-    /// <summary>A velocity change smaller than this is solver noise, not a hit handler's doing.</summary>
-    private const float Noise = 0.05f;
+    /// <summary>Box2D's own step lands a body this close to where its velocity says. Further off, something moved it.</summary>
+    private const float MovedAway = 0.25f;
+
+    /// <summary>A body Box2D has put to sleep is not woken for less than this, in m/s and in metres.</summary>
+    private const float Rest = 0.01f;
 
     [Dependency] private ZLPhysics3DSystem _worlds = default!;
     [Dependency] private SharedPhysicsSystem _bodies = default!;
@@ -30,6 +34,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
+    [Dependency] private EntityQuery<JointComponent> _jointQuery = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
 
     private readonly List<EntityUid> _gone = new();
     private readonly HashSet<EntityUid> _seen = new();
@@ -38,6 +44,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     {
         // The movement controllers run before tile friction, so this is after every wanted velocity is set.
         UpdatesAfter.Add(typeof(TileFrictionController));
+        UpdatesAfter.Add(typeof(SharedConveyorController));
         base.Initialize();
     }
 
@@ -52,7 +59,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             var query = EntityQueryEnumerator<ZLPhysicsBody3DComponent, PhysicsComponent, TransformComponent>();
             while (query.MoveNext(out var uid, out var body3D, out var physics, out var xform))
             {
-                if (!physics.CanCollide || _containers.IsEntityOrParentInContainer(uid))
+                if (!CanTake(uid, physics, xform))
                     continue;
 
                 if (Load((uid, body3D), physics, xform, prediction))
@@ -74,6 +81,18 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         _worlds.DropEmptyWorlds();
+    }
+
+    /// <summary>
+    /// Whether a body is loose. One that is put away or attached to something (buckled, embedded) goes where that goes,
+    /// and one on a joint (pulled) is moved by Box2D's joint solver, which BEPU knows nothing of.
+    /// </summary>
+    private bool CanTake(EntityUid uid, PhysicsComponent physics, TransformComponent xform)
+    {
+        return physics.CanCollide
+               && (xform.ParentUid == xform.GridUid || xform.ParentUid == xform.MapUid)
+               && !(_jointQuery.TryComp(uid, out var joints) && joints.JointCount > 0)
+               && !_containers.IsEntityOrParentInContainer(uid);
     }
 
     /// <returns>False for a body BEPU cannot take, which stays with Box2D.</returns>
@@ -142,6 +161,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
         if (moved)
             world.Add(state.Entity);
 
+        state.Parent = xform.ParentUid;
+        state.LoadedLocal = xform.LocalPosition;
+        state.LoadedWorld = position;
         state.Wanted = physics.LinearVelocity;
 
         state.NewContact = false;
@@ -200,6 +222,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
         entity.Material.StaticFriction = body.Friction;
         entity.ActivityInformation.IsAlwaysActive = true;
 
+        // The game's floor friction is damping on PhysicsComponent; see GetVelocity. BEPU adds none of its own.
+        entity.LinearDamping = 0f;
+
         var state = new ZLBody3DState { Entity = entity };
         entity.CollisionInformation.Tag = state;
         return state;
@@ -241,11 +266,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         foreach (var (uid, state) in _worlds.Bodies)
         {
-            if (!state.Dynamic || !_physicsQuery.TryComp(uid, out var physics))
+            if (!_physicsQuery.TryComp(uid, out var physics))
                 continue;
 
-            var velocity = WithHandlerChanges(uid, state, physics, frameTime);
-            state.Wanted = velocity;
+            var velocity = state.Dynamic ? GetVelocity(uid, state, physics, frameTime) : physics.LinearVelocity;
             state.Entity.LinearVelocity = new BepuMath.Vector3(velocity.X, velocity.Y, 0f);
         }
 
@@ -262,26 +286,59 @@ public sealed partial class ZLPhysics3DController : VirtualController
             if (TouchesHard(uid, outsidersOnly: true))
                 continue;
 
-            var position = new Vector2(state.Entity.Position.X, state.Entity.Position.Y);
-            _xforms.SetWorldPosition(uid, position);
+            if (!TryGetCarriedPosition(uid, state, physics, frameTime, out var carried))
+                continue;
+
+            var moved = new Vector2(state.Entity.Position.X, state.Entity.Position.Y) - state.LoadedWorld;
+            if (!physics.Awake && velocity.Length() < Rest && moved.Length() < Rest)
+                continue;
+
+            _xforms.SetWorldPosition(uid, carried + moved);
             _bodies.SetLinearVelocity(uid, velocity, body: physics);
         }
     }
 
     /// <summary>
-    /// The velocity to hand BEPU: what the game wanted, unless a hit handler changed it, when it is what the handler
-    /// left. That can only be told apart where Box2D's solver has not written to the velocity: on a tick with a new hit,
-    /// whose contacts it did not solve, or for a body touching nothing, which a hit elsewhere may have pushed.
+    /// Where the body would be had it only been carried along by its grid since it was loaded. False when BEPU's result
+    /// is out of date, because a hit handler teleported it, put it away, attached it or changed what it is.
     /// </summary>
-    private Vector2 WithHandlerChanges(EntityUid uid, ZLBody3DState state, PhysicsComponent physics, float frameTime)
+    private bool TryGetCarriedPosition(
+        EntityUid uid,
+        ZLBody3DState state,
+        PhysicsComponent physics,
+        float frameTime,
+        out Vector2 carried)
     {
-        if (!state.NewContact && TouchesHard(uid, outsidersOnly: false))
+        carried = default;
+        var xform = Transform(uid);
+
+        if (xform.MapID != state.Map
+            || physics.BodyType != state.BodyType
+            || !CanTake(uid, physics, xform)
+            || !_xformQuery.TryComp(state.Parent, out var parent)
+            || parent.MapID != state.Map)
+            return false;
+
+        carried = Vector2.Transform(state.LoadedLocal, _xforms.GetWorldMatrix(parent));
+        var expected = carried + physics.LinearVelocity * frameTime;
+        return (_xforms.GetWorldPosition(xform) - expected).Length() < MovedAway;
+    }
+
+    /// <summary>
+    /// The velocity to hand BEPU. Where Box2D's solver resolved no contact of the body's, on a tick with a new hit or for
+    /// a body touching nothing, that is simply what is on the body: the game's wish, a hit handler's changes, forces and
+    /// friction. Elsewhere the solver has written over it, so it is worked out from the wish.
+    /// </summary>
+    private Vector2 GetVelocity(EntityUid uid, ZLBody3DState state, PhysicsComponent physics, float frameTime)
+    {
+        // Box2D stops a body when it puts it to sleep.
+        if (!physics.Awake || state.NewContact || !TouchesHard(uid, outsidersOnly: false))
+            return physics.LinearVelocity;
+
+        if (physics.BodyType != BodyType.Dynamic)
             return state.Wanted;
 
-        var damping = 1f / (1f + frameTime * physics.LinearDamping);
-        var shown = physics.LinearVelocity / damping;
-
-        return (shown - state.Wanted).Length() > Noise ? shown : state.Wanted;
+        return state.Wanted * Math.Clamp(1f - frameTime * physics.LinearDamping, 0f, 1f);
     }
 
     private bool TouchesHard(EntityUid uid, bool outsidersOnly)
