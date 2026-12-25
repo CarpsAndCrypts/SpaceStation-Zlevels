@@ -1,0 +1,530 @@
+using System.Linq;
+using System.Numerics;
+using Content.Shared.Physics;
+using Content.Shared.ZL.Core;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Collision.Shapes;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Events;
+using Robust.Shared.Timing;
+using MathHelper = Robust.Shared.Maths.MathHelper;
+using Quaternion = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Quaternion;
+using Vector2 = System.Numerics.Vector2;
+using Vector3 = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Vector3;
+
+namespace Content.Shared.ZL.Physics3D;
+
+/// <summary>
+/// Gives BEPU the floors, and the walls and other anchored things, near 3D bodies. Server and client each build them from
+/// the tiles and entities they have, so they are never entities, never sent and never saved.
+/// </summary>
+public sealed partial class ZLStaticGeometrySystem : EntitySystem
+{
+    /// <summary>What blocks tall things (walls, windows, doors) fills its level. The rest (tables, railings) is this high.</summary>
+    private const float LowHeight = 1f;
+
+    private const int TallLayers = (int) (CollisionGroup.Impassable | CollisionGroup.HighImpassable);
+
+    private const float SlabThickness = 0.2f;
+
+    /// <summary>
+    /// How far a slab's top is under its level. The z-levels' own ground holds a body whose middle is over a floor, so it
+    /// does not catch on the seams between slabs. The slab is for what hangs over an edge, and for ceilings.
+    /// </summary>
+    private const float SlabDrop = 0.01f;
+
+    private static readonly TimeSpan IdleTime = TimeSpan.FromSeconds(10);
+
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SharedTransformSystem _xforms = default!;
+    [Dependency] private ZLPhysics3DSystem _worlds = default!;
+    [Dependency] private ZLSharedZLevelsSystem _levels = default!;
+    [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
+    [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
+    [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
+    [Dependency] private EntityQuery<ZLCollider3DComponent> _colliderQuery = default!;
+    [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
+    [Dependency] private EntityQuery<ZLZLevelHighGroundComponent> _highGroundQuery = default!;
+    [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
+
+    private readonly Dictionary<(EntityUid Grid, Vector2i Index), ZLStaticChunk> _chunks = new();
+    private readonly Dictionary<EntityUid, ZLStaticChunk> _owners = new();
+
+    /// <summary>What changed since the last step, as a place on a grid.</summary>
+    private readonly List<(EntityUid Grid, Box2 Bounds)> _changed = new();
+
+    private readonly List<ZLStaticChunk> _scratch = new();
+    private List<Entity<MapGridComponent>> _grids = new();
+
+    /// <summary>Raised after colliders near a place changed, with its bounds in the world and its map.</summary>
+    public event Action<Box2, EntityUid>? Rebuilt;
+
+    public int ChunkCount => _chunks.Count;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<TileChangedEvent>(OnTileChanged);
+        SubscribeLocalEvent<AnchorStateChangedEvent>(OnAnchorChanged);
+        SubscribeLocalEvent<CollisionChangeEvent>(OnCollisionChanged);
+        SubscribeLocalEvent<CollisionLayerChangeEvent>(OnLayerChanged);
+        SubscribeLocalEvent<PhysicsBodyTypeChangedEvent>(OnBodyTypeChanged);
+    }
+
+    /// <summary>Whether this anchored entity is in BEPU's world.</summary>
+    public bool HasCollider(EntityUid uid) => _owners.ContainsKey(uid);
+
+    /// <summary>The grid whose colliders this anchored entity's are among.</summary>
+    public EntityUid? GridOf(EntityUid uid) => _owners.GetValueOrDefault(uid)?.Grid;
+
+    public bool HasFloor(EntityUid grid, Vector2i tile)
+    {
+        return _chunks.TryGetValue((grid, ChunkOf(tile)), out var chunk) && chunk.Floors.Contains(tile);
+    }
+
+    /// <summary>The bottom and top of an anchored entity's collider, in metres above the floor of depth 0.</summary>
+    public bool TryGetHeights(EntityUid uid, out float bottom, out float top)
+    {
+        bottom = 0f;
+        top = 0f;
+        if (!_owners.TryGetValue(uid, out var chunk))
+            return false;
+
+        bottom = LevelBottom(chunk.Grid);
+        top = bottom + chunk.Entities[uid];
+        return true;
+    }
+
+    /// <summary>Sees to it that what is solid in this area is loaded, on this level and those above and below.</summary>
+    public void EnsureNear(EntityUid map, Box2 worldBounds)
+    {
+        EnsureLevel(map, worldBounds);
+
+        if (!_zMapQuery.TryComp(map, out var level))
+            return;
+
+        if (_levels.TryMapUp((map, level), out var above))
+            EnsureLevel(above, worldBounds);
+
+        if (_levels.TryMapDown((map, level), out var below))
+            EnsureLevel(below, worldBounds);
+    }
+
+    private void EnsureLevel(EntityUid map, Box2 worldBounds)
+    {
+        _grids.Clear();
+        _maps.FindGridsIntersecting(map, worldBounds, ref _grids, approx: true, includeMap: true);
+
+        foreach (var grid in _grids)
+        {
+            var local = _xforms.GetInvWorldMatrix(grid.Owner).TransformBox(worldBounds);
+            var size = ZLStaticChunk.Size * grid.Comp.TileSize;
+
+            for (var x = (int) MathF.Floor(local.Left / size); x <= (int) MathF.Floor(local.Right / size); x++)
+            {
+                for (var y = (int) MathF.Floor(local.Bottom / size); y <= (int) MathF.Floor(local.Top / size); y++)
+                {
+                    var index = new Vector2i(x, y);
+                    if (!_chunks.TryGetValue((grid.Owner, index), out var chunk))
+                    {
+                        chunk = new ZLStaticChunk { Grid = grid.Owner, Index = index };
+                        _chunks.Add((grid.Owner, index), chunk);
+                    }
+
+                    chunk.LastNear = _timing.CurTime;
+                    if (chunk.Dirty)
+                        Build(chunk, grid.Comp);
+                }
+            }
+        }
+
+        _grids.Clear();
+    }
+
+    /// <summary>Once a step: drops what nobody is near, rebuilds what changed, and keeps up with grids that moved.</summary>
+    internal void Maintain()
+    {
+        if (_chunks.Count == 0)
+        {
+            _changed.Clear();
+            return;
+        }
+
+        _scratch.Clear();
+        _scratch.AddRange(_chunks.Values);
+
+        foreach (var chunk in _scratch)
+        {
+            if (TerminatingOrDeleted(chunk.Grid)
+                || !_gridQuery.TryComp(chunk.Grid, out var grid)
+                || _xformQuery.Comp(chunk.Grid).MapUid is not { } map
+                || !_worlds.Enabled
+                || _timing.CurTime - chunk.LastNear > IdleTime)
+            {
+                Drop(chunk);
+                continue;
+            }
+
+            if (chunk.Dirty)
+                Build(chunk, grid);
+            else
+                Place(chunk, map);
+        }
+
+        _scratch.Clear();
+
+        foreach (var (grid, bounds) in _changed)
+        {
+            if (!TerminatingOrDeleted(grid) && _xformQuery.Comp(grid).MapUid is { } map)
+                Rebuilt?.Invoke(_xforms.GetWorldMatrix(grid).TransformBox(bounds), map);
+        }
+
+        _changed.Clear();
+    }
+
+    public void Unload()
+    {
+        foreach (var chunk in _chunks.Values.ToArray())
+        {
+            Drop(chunk);
+        }
+    }
+
+    private void Drop(ZLStaticChunk chunk)
+    {
+        Clear(chunk);
+        _chunks.Remove((chunk.Grid, chunk.Index));
+    }
+
+    private void Clear(ZLStaticChunk chunk)
+    {
+        if (chunk.Entity != null)
+            chunk.World?.Remove(chunk.Entity);
+
+        chunk.Entity = null;
+        chunk.World = null;
+        chunk.Floors.Clear();
+
+        foreach (var uid in chunk.Entities.Keys)
+        {
+            // A split grid's walls may already be in another chunk.
+            if (_owners.GetValueOrDefault(uid) == chunk)
+                _owners.Remove(uid);
+        }
+
+        chunk.Entities.Clear();
+    }
+
+    private void Build(ZLStaticChunk chunk, MapGridComponent grid)
+    {
+        Clear(chunk);
+        chunk.Dirty = false;
+
+        if (_xformQuery.Comp(chunk.Grid).MapUid is not { } map)
+            return;
+
+        var pieces = new List<CompoundChildData>();
+        AddFloors(chunk, grid, pieces);
+        AddStructures(chunk, grid, pieces);
+
+        if (pieces.Count == 0)
+            return;
+
+        var body = new CompoundBody(pieces);
+        chunk.Centre = body.Position;
+        chunk.Entity = body;
+        body.CollisionInformation.Tag = chunk;
+        Place(chunk, map);
+    }
+
+    /// <summary>Puts a chunk where its grid is now, in the world its map belongs to now.</summary>
+    private void Place(ZLStaticChunk chunk, EntityUid map)
+    {
+        if (chunk.Entity is not { } body)
+            return;
+
+        var (position, rotation) = _xforms.GetWorldPositionRotation(chunk.Grid);
+        var bottom = LevelBottom(chunk.Grid);
+        var world = _worlds.GetWorld(map);
+
+        if (chunk.World == world
+            && chunk.GridPosition == position
+            && chunk.GridRotation == rotation
+            && chunk.LevelBottom == bottom)
+            return;
+
+        chunk.GridPosition = position;
+        chunk.GridRotation = rotation;
+        chunk.LevelBottom = bottom;
+
+        var centre = rotation.RotateVec(new Vector2(chunk.Centre.X, chunk.Centre.Y)) + position;
+        body.Position = new Vector3(centre.X, centre.Y, chunk.Centre.Z + bottom);
+        body.Orientation = Turn(rotation);
+
+        if (chunk.World == world)
+            return;
+
+        chunk.World?.Remove(body);
+        chunk.World = world;
+        world.Add(body);
+    }
+
+    private float LevelBottom(EntityUid grid)
+    {
+        return _zMapQuery.TryComp(_xformQuery.Comp(grid).MapUid, out var level)
+            ? level.Depth * ZLPhysics3DSystem.LevelHeight
+            : 0f;
+    }
+
+    private void AddFloors(ZLStaticChunk chunk, MapGridComponent grid, List<CompoundChildData> pieces)
+    {
+        var first = chunk.Index * ZLStaticChunk.Size;
+        var open = new List<(int Left, int Right, int Bottom)>();
+
+        // Runs of floor along each row, carried up through the rows above that have the same run.
+        for (var y = 0; y <= ZLStaticChunk.Size; y++)
+        {
+            var runs = new List<(int Left, int Right)>();
+            for (var x = 0; y < ZLStaticChunk.Size && x < ZLStaticChunk.Size; x++)
+            {
+                var tile = first + new Vector2i(x, y);
+                if (!_maps.TryGetTileRef(chunk.Grid, grid, tile, out var tileRef) || tileRef.Tile.IsEmpty)
+                    continue;
+
+                chunk.Floors.Add(tile);
+                if (runs.Count > 0 && runs[^1].Right == x)
+                    runs[^1] = (runs[^1].Left, x + 1);
+                else
+                    runs.Add((x, x + 1));
+            }
+
+            for (var i = open.Count - 1; i >= 0; i--)
+            {
+                var box = open[i];
+                if (runs.Remove((box.Left, box.Right)))
+                    continue;
+
+                open.RemoveAt(i);
+                var min = (Vector2) (first + new Vector2i(box.Left, box.Bottom)) * grid.TileSize;
+                var max = (Vector2) (first + new Vector2i(box.Right, y)) * grid.TileSize;
+                pieces.Add(Piece(
+                    new BoxShape(max.X - min.X, max.Y - min.Y, SlabThickness),
+                    new RigidTransform(new Vector3(
+                        (min.X + max.X) / 2f,
+                        (min.Y + max.Y) / 2f,
+                        -SlabDrop - SlabThickness / 2f)),
+                    new ZLStaticPiece()));
+            }
+
+            foreach (var (left, right) in runs)
+            {
+                open.Add((left, right, y));
+            }
+        }
+    }
+
+    private void AddStructures(ZLStaticChunk chunk, MapGridComponent grid, List<CompoundChildData> pieces)
+    {
+        var first = chunk.Index * ZLStaticChunk.Size;
+
+        for (var x = 0; x < ZLStaticChunk.Size; x++)
+        {
+            for (var y = 0; y < ZLStaticChunk.Size; y++)
+            {
+                var anchored = _maps.GetAnchoredEntitiesEnumerator(chunk.Grid, grid, first + new Vector2i(x, y));
+                while (anchored.MoveNext(out var uid))
+                {
+                    AddStructure(chunk, uid.Value, pieces);
+                }
+            }
+        }
+    }
+
+    private void AddStructure(ZLStaticChunk chunk, EntityUid uid, List<CompoundChildData> pieces)
+    {
+        // Stairs and ramps are the z-levels' own ground.
+        if (TerminatingOrDeleted(uid)
+            || !_physicsQuery.TryComp(uid, out var physics)
+            || !physics.CanCollide
+            || physics.BodyType != BodyType.Static
+            || _highGroundQuery.HasComp(uid)
+            || _bodyQuery.HasComp(uid)
+            || !_fixturesQuery.TryComp(uid, out var fixtures))
+            return;
+
+        var layers = 0;
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Hard)
+                layers |= fixture.CollisionLayer;
+        }
+
+        var height = _colliderQuery.CompOrNull(uid)?.Height
+                     ?? ((layers & TallLayers) != 0 ? ZLPhysics3DSystem.LevelHeight : LowHeight);
+        var xform = _xformQuery.Comp(uid);
+
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (!fixture.Hard)
+                continue;
+
+            var (shape, centre, turn) = Extrude(fixture.Shape, height);
+            var place = xform.LocalRotation.RotateVec(new Vector2(centre.X, centre.Y)) + xform.LocalPosition;
+
+            pieces.Add(Piece(
+                shape,
+                new RigidTransform(
+                    new Vector3(place.X, place.Y, centre.Z),
+                    Quaternion.Concatenate(turn, Turn(xform.LocalRotation))),
+                new ZLStaticPiece { Owner = uid, Layer = fixture.CollisionLayer, Mask = fixture.CollisionMask }));
+
+            chunk.Entities[uid] = height;
+            _owners[uid] = chunk;
+        }
+    }
+
+    /// <summary>A flat shape stood up from the floor, with where its middle is and how BEPU's version has to be turned.</summary>
+    private static (ConvexShape Shape, Vector3 Centre, Quaternion Turn) Extrude(IPhysShape flat, float height)
+    {
+        if (flat is PhysShapeCircle circle)
+        {
+            // BEPU's cylinders stand along Y.
+            return (new CylinderShape(height, circle.Radius),
+                new Vector3(circle.Position.X, circle.Position.Y, height / 2f),
+                Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2f));
+        }
+
+        Box2 bounds;
+        if (flat is PolygonShape polygon && polygon.VertexCount > 0)
+        {
+            bounds = Box2.FromTwoPoints(polygon.Vertices[0], polygon.Vertices[0]);
+            for (var i = 0; i < polygon.VertexCount; i++)
+            {
+                bounds = bounds.ExtendToContain(polygon.Vertices[i]);
+            }
+
+            var box = true;
+            for (var i = 0; i < polygon.VertexCount; i++)
+            {
+                var corner = polygon.Vertices[i];
+                box &= (MathHelper.CloseTo(corner.X, bounds.Left) || MathHelper.CloseTo(corner.X, bounds.Right))
+                       && (MathHelper.CloseTo(corner.Y, bounds.Bottom) || MathHelper.CloseTo(corner.Y, bounds.Top));
+            }
+
+            // Diagonal walls and the like.
+            if (!box || polygon.VertexCount != 4)
+            {
+                var corners = new List<Vector3>();
+                for (var i = 0; i < polygon.VertexCount; i++)
+                {
+                    var corner = polygon.Vertices[i];
+                    corners.Add(new Vector3(corner.X, corner.Y, 0f));
+                    corners.Add(new Vector3(corner.X, corner.Y, height));
+                }
+
+                var hull = new ConvexHullShape(corners, out var middle);
+                return (hull, middle, Quaternion.Identity);
+            }
+        }
+        else
+        {
+            bounds = flat.ComputeAABB(Robust.Shared.Physics.Transform.Empty, 0);
+        }
+
+        return (new BoxShape(bounds.Width, bounds.Height, height),
+            new Vector3(bounds.Center.X, bounds.Center.Y, height / 2f),
+            Quaternion.Identity);
+    }
+
+    /// <remarks>
+    /// BEPU multiplies the two sides' materials, so the body alone says how it bounces. There is no friction: the game's own
+    /// floor friction is already in a body's velocity.
+    /// </remarks>
+    private static CompoundChildData Piece(ConvexShape shape, RigidTransform place, ZLStaticPiece piece)
+    {
+        return new CompoundChildData
+        {
+            Entry = new CompoundShapeEntry(shape, place),
+            Tag = piece,
+            Material = new Material(0f, 0f, 1f),
+        };
+    }
+
+    private static Quaternion Turn(Angle angle) => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (float) angle.Theta);
+
+    private static Vector2i ChunkOf(Vector2i tile)
+    {
+        return new Vector2i(
+            (int) MathF.Floor(tile.X / (float) ZLStaticChunk.Size),
+            (int) MathF.Floor(tile.Y / (float) ZLStaticChunk.Size));
+    }
+
+    private void OnTileChanged(ref TileChangedEvent args)
+    {
+        if (_chunks.Count == 0)
+            return;
+
+        foreach (var change in args.Changes)
+        {
+            if (change.NewTile.IsEmpty != change.OldTile.IsEmpty)
+                Changed(args.Entity.Owner, args.Entity.Comp, change.GridIndices);
+        }
+    }
+
+    private void OnAnchorChanged(ref AnchorStateChangedEvent args) => StructureChanged(args.Entity);
+
+    private void OnCollisionChanged(ref CollisionChangeEvent args) => StructureChanged(args.BodyUid);
+
+    private void OnLayerChanged(ref CollisionLayerChangeEvent args) => StructureChanged(args.Body.Owner);
+
+    private void OnBodyTypeChanged(ref PhysicsBodyTypeChangedEvent args) => StructureChanged(args.Entity);
+
+    private void StructureChanged(EntityUid uid)
+    {
+        if (_chunks.Count == 0)
+            return;
+
+        // Where its collider is, and where it is now: a grid that splits changes the one before the other.
+        if (_owners.TryGetValue(uid, out var chunk))
+        {
+            chunk.Dirty = true;
+            if (_gridQuery.TryComp(chunk.Grid, out var oldGrid))
+                NoteChange(chunk.Grid, oldGrid, uid);
+        }
+
+        if (!_xformQuery.TryComp(uid, out var xform)
+            || !xform.Anchored
+            || xform.GridUid is not { } gridUid
+            || !_gridQuery.TryComp(gridUid, out var grid))
+            return;
+
+        Changed(gridUid, grid, _maps.LocalToTile(gridUid, grid, xform.Coordinates));
+    }
+
+    private void NoteChange(EntityUid gridUid, MapGridComponent grid, EntityUid uid)
+    {
+        if (_xformQuery.TryComp(uid, out var xform) && xform.GridUid == gridUid)
+            _changed.Add((gridUid, Box2.CenteredAround(xform.LocalPosition, grid.TileSizeVector * 3f)));
+    }
+
+    private void Changed(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
+    {
+        if (!_chunks.TryGetValue((gridUid, ChunkOf(tile)), out var chunk))
+            return;
+
+        chunk.Dirty = true;
+        var middle = ((Vector2) tile + new Vector2(0.5f, 0.5f)) * grid.TileSize;
+        _changed.Add((gridUid, Box2.CenteredAround(middle, grid.TileSizeVector * 3f)));
+    }
+}

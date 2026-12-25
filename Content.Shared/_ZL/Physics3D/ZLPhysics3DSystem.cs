@@ -204,6 +204,10 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>The pairs BEPU collides are the ones Box2D would, so a shot's sensor does not shove its target.</summary>
     private static CollisionRule CalculateRule(ICollisionRulesOwner a, ICollisionRulesOwner b)
     {
+        // Until the next task, bodies do not meet what is static.
+        if (a is BroadPhaseEntry { Tag: ZLStaticChunk or ZLStaticPiece } || b is BroadPhaseEntry { Tag: ZLStaticChunk or ZLStaticPiece })
+            return CollisionRule.NoBroadPhase;
+
         if (a is not BroadPhaseEntry { Tag: ZLBody3DState first } || b is not BroadPhaseEntry { Tag: ZLBody3DState second })
             return CollisionRules.GetCollisionRuleDefault(a, b);
 

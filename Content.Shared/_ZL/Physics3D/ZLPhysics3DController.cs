@@ -28,6 +28,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     private const float Rest = 0.01f;
 
     [Dependency] private ZLPhysics3DSystem _worlds = default!;
+    [Dependency] private ZLStaticGeometrySystem _geometry = default!;
     [Dependency] private SharedPhysicsSystem _bodies = default!;
     [Dependency] private SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private SharedTransformSystem _xforms = default!;
@@ -36,6 +37,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
     [Dependency] private EntityQuery<JointComponent> _jointQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
+
+    /// <summary>How far round a moving body what is solid is kept loaded, in metres.</summary>
+    private const float Reach = 2.5f;
 
     private readonly List<EntityUid> _gone = new();
     private readonly HashSet<EntityUid> _seen = new();
@@ -68,6 +72,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
             }
         }
 
+        _geometry.Maintain();
+
         if (_worlds.Enabled)
         {
             var query = EntityQueryEnumerator<ZLPhysicsBody3DComponent, PhysicsComponent, TransformComponent>();
@@ -76,8 +82,16 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 if (!CanTake(uid, physics, xform))
                     continue;
 
-                if (Load((uid, body3D), physics, xform, prediction))
-                    _seen.Add(uid);
+                if (!Load((uid, body3D), physics, xform, prediction))
+                    continue;
+
+                _seen.Add(uid);
+
+                if (_worlds.OwnsMotion(uid))
+                {
+                    var reach = Reach + physics.LinearVelocity.Length() * frameTime;
+                    _geometry.EnsureNear(xform.MapUid!.Value, Box2.CenteredAround(_xforms.GetWorldPosition(xform), new Vector2(reach * 2f)));
+                }
             }
         }
 
