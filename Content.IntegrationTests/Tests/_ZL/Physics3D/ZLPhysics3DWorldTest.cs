@@ -578,6 +578,112 @@ public sealed class ZLPhysics3DWorldTest : GameTest
         });
     }
 
+    private void SetHeight(EntityUid uid, float height)
+    {
+        SEntMan.System<ZLZLevelsSystem>().SetZPosition(uid, height);
+    }
+
+    /// <summary>A height change beside something else must not repeat that thing's hit.</summary>
+    [Test]
+    public async Task PassingOverSomethingRaisesOneHitOnly()
+    {
+        await Start();
+        EntityUid body = default;
+        var hits = SEntMan.System<ZLTestHitSystem>();
+
+        await Server.WaitPost(() =>
+        {
+            Spawn("ZLTestPlainPad", 0.3f);
+            body = Spawn("ZLTestBody3D", 0f);
+            SEntMan.GetComponent<ZLZPhysicsComponent>(body).Disabled = true;
+        });
+        await RunTicksSync(3);
+
+        for (var height = 0.9f; height > 0f; height -= 0.02f)
+        {
+            var now = height;
+            await Server.WaitPost(() => SetHeight(body, now));
+            await RunTicksSync(1);
+        }
+
+        await Server.WaitAssertion(() => Assert.That(hits.Count(body), Is.EqualTo(1)));
+    }
+
+    [Test]
+    public async Task ABodySwitchedOnAtAnotherHeightIsFiltered()
+    {
+        await Start();
+        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, false);
+        EntityUid body = default;
+
+        await Server.WaitPost(() =>
+        {
+            Spawn("ZLTestWallBody3D", 0.68f);
+            body = Spawn("ZLTestBody3D", 0f);
+            SEntMan.GetComponent<ZLZPhysicsComponent>(body).Disabled = true;
+            SetHeight(body, 0.8f);
+        });
+        await RunTicksSync(3);
+        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, true);
+        for (var i = 0; i < 20; i++)
+        {
+            await Server.WaitPost(() => Push(body, 5f));
+            await RunTicksSync(1);
+        }
+
+        await Server.WaitAssertion(() => Assert.That(X(body), Is.GreaterThan(2f)));
+    }
+
+    [Test]
+    public async Task ChangingMassAndHeightTakesEffect()
+    {
+        await Start();
+        EntityUid heavy = default, tall = default, over = default;
+
+        await Server.WaitPost(() =>
+        {
+            heavy = Spawn("ZLTestBody3D", 2f);
+            tall = Spawn("ZLTestWallBody3D", 8f);
+            over = Spawn("ZLTestBody3D", 6f);
+            SEntMan.GetComponent<ZLZPhysicsComponent>(over).Disabled = true;
+            SetHeight(over, 0.6f);
+        });
+        await RunTicksSync(3);
+        await Server.WaitPost(() =>
+        {
+            SEntMan.GetComponent<ZLPhysicsBody3DComponent>(heavy).Mass = 1000f;
+            SEntMan.GetComponent<ZLPhysicsBody3DComponent>(tall).Height = 2.4f;
+            Push(Spawn("ZLTestBody3D", 0f), 5f);
+            Push(over, 5f);
+        });
+        await RunTicksSync(30);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Speed(heavy), Is.LessThan(0.5f));
+            Assert.That(X(over), Is.LessThan(8f), "The other one grew into its way.");
+        });
+    }
+
+    [Test]
+    public async Task ANonFiniteVelocityIsReset()
+    {
+        await Start();
+        EntityUid body = default;
+
+        await Server.WaitPost(() => body = Spawn("ZLTestBody3D", 1f));
+        await RunTicksSync(3);
+        await Server.WaitPost(() => Push(body, float.NaN));
+        await RunTicksSync(3);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(X(body), Is.EqualTo(1f).Within(0.01f));
+            Assert.That(Speed(body), Is.Zero);
+            Assert.That(Worlds.IsSimulated(body));
+        });
+    }
+
     [Test]
     public async Task TheShapeSetsTheSize()
     {

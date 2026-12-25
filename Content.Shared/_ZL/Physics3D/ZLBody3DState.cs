@@ -23,9 +23,12 @@ public sealed class ZLBody3DState
     public bool Hard;
     public BodyType BodyType;
 
-    /// <summary>Height of the bottom above the level's floor, in metres.</summary>
-    public float Bottom;
+    /// <summary>Height of the bottom above the floor of depth 0, in metres. Not a number until first loaded.</summary>
+    public float Bottom = float.NaN;
     public float Height;
+
+    /// <summary>What <see cref="Entity"/> was last given, to notice a change on the component.</summary>
+    public float Mass;
 
     /// <summary>BEPU owns this body's motion on this side.</summary>
     public bool Dynamic;
@@ -40,8 +43,6 @@ public sealed class ZLBody3DState
     public EntityUid Parent;
     public Vector2 LoadedLocal;
     public Vector2 LoadedWorld;
-
-    public int HeightBand = int.MinValue;
 
     /// <summary>A hit was reported to this body this tick, so a handler may have changed its velocity.</summary>
     public bool NewContact;

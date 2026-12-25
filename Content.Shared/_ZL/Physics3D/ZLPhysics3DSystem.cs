@@ -19,6 +19,8 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>A level's height in metres. Local height 0..1 spans it.</summary>
     public const float LevelHeight = 2.5f;
 
+    private const float Slack = 0.05f;
+
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
@@ -35,6 +37,12 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
 
     /// <summary>Contacts Box2D was told not to resolve this tick. Switched back on after its solve.</summary>
     internal readonly List<Contact> Unsolved = new();
+
+    /// <summary>
+    /// Between the two halves of the controller. A client's state reset raises hits outside it, and no solve follows
+    /// those, so their contacts are left alone.
+    /// </summary>
+    internal bool Solving;
 
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedTransformSystem _xforms = default!;
@@ -151,11 +159,14 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         if (!Enabled || !_bodyQuery.TryComp(args.OtherEntity, out var other))
             return;
 
-        var bottom = BottomOf(ent);
-        var otherBottom = BottomOf(args.OtherEntity);
-
-        if (bottom >= otherBottom + other.Height || otherBottom >= bottom + ent.Comp.Height)
+        if (!HeightsOverlap(BottomOf(ent), ent.Comp.Height, BottomOf(args.OtherEntity), other.Height))
             args.Cancelled = true;
+    }
+
+    /// <summary>Things resting on each other do not overlap, though BEPU lets them sink in a little.</summary>
+    private static bool HeightsOverlap(float bottom, float height, float otherBottom, float otherHeight)
+    {
+        return bottom < otherBottom + otherHeight - Slack && otherBottom < bottom + height - Slack;
     }
 
     /// <summary>
@@ -166,7 +177,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     private void OnStartCollide(Entity<ZLPhysicsBody3DComponent> ent, ref StartCollideEvent args)
     {
         // Whatever the other side is: its handler may push this body too.
-        if (!Bodies.TryGetValue(ent, out var state))
+        if (!Solving || !Bodies.TryGetValue(ent, out var state))
             return;
 
         state.NewContact = true;
@@ -199,9 +210,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         var collide = first.Map == second.Map
             && first.Hard && second.Hard
             && ((first.Mask & second.Layer) != 0 || (second.Mask & first.Layer) != 0)
-            && !(first.BodyType == BodyType.KinematicController && second.BodyType == BodyType.KinematicController)
-            && first.Bottom < second.Bottom + second.Height
-            && second.Bottom < first.Bottom + first.Height;
+            && !(first.BodyType == BodyType.KinematicController && second.BodyType == BodyType.KinematicController);
 
         return collide ? CollisionRule.Normal : CollisionRule.NoBroadPhase;
     }

@@ -39,6 +39,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
     private readonly List<EntityUid> _gone = new();
     private readonly HashSet<EntityUid> _seen = new();
+    private readonly List<EntityUid> _refilter = new();
+    private bool _wasEnabled;
 
     public override void Initialize()
     {
@@ -53,6 +55,18 @@ public sealed partial class ZLPhysics3DController : VirtualController
         base.UpdateBeforeSolve(prediction, frameTime);
 
         _seen.Clear();
+        _worlds.Solving = true;
+
+        // Heights count only while this is on, so every pair is looked at again when that changes.
+        if (_wasEnabled != _worlds.Enabled)
+        {
+            _wasEnabled = _worlds.Enabled;
+            var all = EntityQueryEnumerator<ZLPhysicsBody3DComponent>();
+            while (all.MoveNext(out var uid, out _))
+            {
+                _refilter.Add(uid);
+            }
+        }
 
         if (_worlds.Enabled)
         {
@@ -81,6 +95,25 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         _worlds.DropEmptyWorlds();
+
+        foreach (var uid in _refilter)
+        {
+            Refilter(uid);
+        }
+
+        _refilter.Clear();
+    }
+
+    /// <summary>Has Box2D ask again which of the things around a body it collides with.</summary>
+    private void Refilter(EntityUid uid)
+    {
+        if (!_physicsQuery.TryComp(uid, out var physics) || !physics.CanCollide || !_fixturesQuery.TryComp(uid, out var fixtures))
+            return;
+
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            _broadphase.Refilter(uid, fixture);
+        }
     }
 
     /// <summary>
@@ -122,25 +155,28 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         state.Map = xform.MapID;
         state.BodyType = physics.BodyType;
-        state.Height = ent.Comp.Height;
-        state.Bottom = _worlds.BottomOf(ent);
         ReadFixtures(ent, state);
 
-        var band = (int) MathF.Floor(state.Bottom * 10f);
-        if (state.HeightBand != band)
+        var bottom = _worlds.BottomOf(ent);
+        if (state.Bottom != bottom || state.Height != ent.Comp.Height)
         {
-            if (state.HeightBand != int.MinValue)
-                _broadphase.RegenerateContacts((ent.Owner, physics));
-
-            state.HeightBand = band;
+            state.Bottom = bottom;
+            state.Height = ent.Comp.Height;
+            state.Entity.Height = ent.Comp.Height;
+            _refilter.Add(ent);
         }
+
+        state.Entity.Material.Bounciness = ent.Comp.Restitution;
+        state.Entity.Material.KineticFriction = ent.Comp.Friction;
+        state.Entity.Material.StaticFriction = ent.Comp.Friction;
 
         var movable = physics.BodyType is BodyType.Dynamic or BodyType.KinematicController;
         var dynamic = movable && (!prediction || physics.Predict);
 
-        if (dynamic != state.Dynamic)
+        if (dynamic != state.Dynamic || dynamic && state.Mass != ent.Comp.Mass)
         {
             state.Dynamic = dynamic;
+            state.Mass = ent.Comp.Mass;
 
             if (dynamic)
             {
@@ -154,7 +190,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         var centre = new BepuMath.Vector3(position.X, position.Y, state.Bottom + state.Height / 2f);
-        if (moved || (state.Entity.Position - centre).LengthSquared() > 1e-8f)
+        if (moved || !((state.Entity.Position - centre).LengthSquared() <= 1e-8f))
             state.Entity.Position = centre;
 
         // Added only once it is where it belongs, so it does not collide on the way there.
@@ -217,9 +253,6 @@ public sealed partial class ZLPhysics3DController : VirtualController
             // BEPU's cylinders stand along Y; up is Z here.
             Orientation = BepuMath.Quaternion.CreateFromAxisAngle(BepuMath.Vector3.UnitX, MathF.PI / 2f),
         };
-        entity.Material.Bounciness = body.Restitution;
-        entity.Material.KineticFriction = body.Friction;
-        entity.Material.StaticFriction = body.Friction;
         entity.ActivityInformation.IsAlwaysActive = true;
 
         // The game's floor friction is damping on PhysicsComponent; see GetVelocity. BEPU adds none of its own.
@@ -260,6 +293,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         _worlds.Unsolved.Clear();
+        _worlds.Solving = false;
 
         if (_worlds.Bodies.Count == 0 || frameTime <= 0f)
             return;
@@ -270,6 +304,13 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 continue;
 
             var velocity = state.Dynamic ? GetVelocity(uid, state, physics, frameTime) : physics.LinearVelocity;
+            if (!IsFinite(velocity))
+            {
+                Log.Warning($"{ToPrettyString(uid)} had a velocity of {velocity} and was stopped.");
+                velocity = Vector2.Zero;
+                _bodies.SetLinearVelocity(uid, velocity, body: physics);
+            }
+
             state.Entity.LinearVelocity = new BepuMath.Vector3(velocity.X, velocity.Y, 0f);
         }
 
@@ -281,6 +322,16 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 continue;
 
             var velocity = new Vector2(state.Entity.LinearVelocity.X, state.Entity.LinearVelocity.Y);
+            var end = state.Entity.Position;
+
+            // It keeps the place Box2D has it at, and starts again with a new BEPU body.
+            if (!IsFinite(velocity) || !float.IsFinite(end.X + end.Y + end.Z))
+            {
+                Log.Warning($"BEPU lost {ToPrettyString(uid)}; it was put back.");
+                _bodies.SetLinearVelocity(uid, Vector2.Zero, body: physics);
+                _worlds.Remove(uid);
+                continue;
+            }
 
             // Against anything BEPU does not have yet, Box2D's result stands.
             if (TouchesHard(uid, outsidersOnly: true))
@@ -340,6 +391,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         return state.Wanted * Math.Clamp(1f - frameTime * physics.LinearDamping, 0f, 1f);
     }
+
+    private static bool IsFinite(Vector2 vector) => float.IsFinite(vector.X) && float.IsFinite(vector.Y);
 
     private bool TouchesHard(EntityUid uid, bool outsidersOnly)
     {
