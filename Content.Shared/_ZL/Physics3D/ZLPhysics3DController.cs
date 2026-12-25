@@ -249,12 +249,13 @@ public sealed partial class ZLPhysics3DController : VirtualController
     }
 
     /// <summary>
-    /// Whether a body is loose. One that is put away or attached to something (buckled, embedded) goes where that goes,
+    /// Whether a body is loose. One that is bolted down is part of the level, one that is put away or attached to something (buckled, embedded) goes where that goes,
     /// and one on a joint (pulled) is moved by Box2D's joint solver, which BEPU knows nothing of.
     /// </summary>
     private bool CanTake(EntityUid uid, PhysicsComponent physics, TransformComponent xform)
     {
         return physics.CanCollide
+               && !xform.Anchored
                && (xform.ParentUid == xform.GridUid || xform.ParentUid == xform.MapUid)
                && !(_jointQuery.TryComp(uid, out var joints) && joints.JointCount > 0)
                && !_containers.IsEntityOrParentInContainer(uid);
@@ -288,8 +289,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
             || physics.BodyType != state.BodyType
             || physics.CollisionLayer != state.AllLayers
             || physics.CollisionMask != state.AllMasks
-            || ent.Comp.Height != state.Height
-            || state.Dynamic && ent.Comp.Mass != state.Mass)
+            || _worlds.HeightOf(ent) != state.Height
+            || state.Dynamic && _worlds.MassOf(ent) != state.Mass)
             return false;
 
         if (!state.AtRest)
@@ -358,13 +359,13 @@ public sealed partial class ZLPhysics3DController : VirtualController
         ReadFixtures(ent, state);
 
         var bottom = _worlds.BottomOf(ent);
-        if (state.Height != ent.Comp.Height)
+        if (state.Height != _worlds.HeightOf(ent))
             state.FilteredBottom = float.NaN;
 
-        if (state.Bottom != bottom || state.Height != ent.Comp.Height)
+        if (state.Bottom != bottom || state.Height != _worlds.HeightOf(ent))
         {
             state.Bottom = bottom;
-            state.Height = ent.Comp.Height;
+            state.Height = _worlds.HeightOf(ent);
         }
 
         if (!(MathF.Abs(state.FilteredBottom - bottom) < HeightStep))
@@ -378,10 +379,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
         state.Entity.Material.StaticFriction = ent.Comp.Friction;
 
         var dynamic = IsOurs(physics, prediction);
-        if (moved || dynamic != state.Dynamic || state.AtRest || dynamic && state.Mass != ent.Comp.Mass)
+        if (moved || dynamic != state.Dynamic || state.AtRest || dynamic && state.Mass != _worlds.MassOf(ent))
         {
             state.Dynamic = dynamic;
-            state.Mass = ent.Comp.Mass;
+            state.Mass = _worlds.MassOf(ent);
 
             if (dynamic)
             {
@@ -445,7 +446,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             return false;
 
         var hash = new HashCode();
-        hash.Add(ent.Comp.Height);
+        hash.Add(_worlds.HeightOf(ent));
         var hard = HasHard(fixtures);
         var any = false;
         foreach (var fixture in fixtures.Fixtures.Values)
@@ -508,8 +509,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         var (shape, centre, turn) = only != null
-            ? ZLShapes3D.Extrude(only, body.Comp.Height, Shrink)
-            : ZLShapes3D.Box(bounds!.Value, body.Comp.Height, Shrink);
+            ? ZLShapes3D.Extrude(only, _worlds.HeightOf(body), Shrink)
+            : ZLShapes3D.Box(bounds!.Value, _worlds.HeightOf(body), Shrink);
 
         state.Centre = new Vector2(centre.X, centre.Y);
         state.Turn = turn;

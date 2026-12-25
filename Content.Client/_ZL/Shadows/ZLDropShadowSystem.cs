@@ -40,6 +40,7 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
     [Dependency] private SharedTransformSystem _xforms = default!;
     [Dependency] private ZLClientZLevelsPreAnimSystem _drawn = default!;
     [Dependency] private ZLClientZLevelsSystem _levels = default!;
+    [Dependency] private ZLPhysics3DSystem _worlds = default!;
     [Dependency] private ZLStaticGeometrySystem _geometry = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
     [Dependency] private EntityQuery<GhostComponent> _ghostQuery = default!;
@@ -180,7 +181,7 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
         foreach (var other in _under)
         {
             if (_zPhysicsQuery.TryComp(other, out var otherHeight))
-                found |= Raise(otherHeight.LocalPosition + other.Comp.Height / ZLPhysics3DSystem.LevelHeight, bottom, ref surface);
+                found |= Raise(otherHeight.LocalPosition + _worlds.HeightOf(other) / ZLPhysics3DSystem.LevelHeight, bottom, ref surface);
         }
 
         return found;

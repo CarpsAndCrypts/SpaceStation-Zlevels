@@ -1,24 +1,26 @@
-using Robust.Shared.GameStates;
-
 namespace Content.Shared.ZL.Physics3D;
 
 /// <summary>
 /// An entity whose motion BEPUphysics owns. Box2D keeps its fixtures and reports its hits.
-/// Its hard shapes must be circles centred on it; the largest gives the cylinder's radius.
+/// Its hard fixtures give it its shape. Never sent: both sides have it from the prototype, and thousands of items do.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent]
 public sealed partial class ZLPhysicsBody3DComponent : Component
 {
-    [DataField, AutoNetworkedField]
-    public float Mass = 10f;
+    /// <summary>In kilograms. Null: what its fixtures weigh, as for Box2D.</summary>
+    [DataField]
+    public float? Mass;
 
-    /// <summary>Height of the cylinder, in metres. A level is 2.5.</summary>
-    [DataField, AutoNetworkedField]
+    /// <summary>
+    /// In metres. A level is 2.5. Read it with <see cref="ZLPhysics3DSystem.HeightOf"/>, since a body can be lower for
+    /// a while.
+    /// </summary>
+    [DataField]
     public float Height = 1f;
 
-    [DataField, AutoNetworkedField]
+    [DataField]
     public float Restitution;
 
-    [DataField, AutoNetworkedField]
+    [DataField]
     public float Friction = 0.5f;
 }

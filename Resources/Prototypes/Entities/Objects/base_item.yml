@@ -4,6 +4,8 @@
   name: "item"
   components:
   - type: ZLZPhysics # SpaceStation-Zlevels: items fall between levels
+  - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
+    height: 0.2
   - type: Item
     size: Small
   - type: Animateable

@@ -5,6 +5,7 @@ using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
 using Robust.Shared.Configuration;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics.Contacts;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Physics.Events;
@@ -24,6 +25,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
+    [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
     [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
 
     public bool Enabled { get; private set; }
@@ -77,6 +79,15 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     {
         var position = _xforms.GetWorldPosition(uid);
         return new Vector3(position.X, position.Y, BottomOf(uid));
+    }
+
+    /// <summary>How high a 3D body is now, in metres.</summary>
+    public float HeightOf(Entity<ZLPhysicsBody3DComponent> ent) => ent.Comp.Height;
+
+    /// <summary>What a 3D body weighs, in kilograms.</summary>
+    public float MassOf(Entity<ZLPhysicsBody3DComponent> ent)
+    {
+        return MathF.Max(ent.Comp.Mass ?? _physicsQuery.CompOrNull(ent)?.Mass ?? 0f, 0.1f);
     }
 
     /// <summary>Whether BEPU currently has a body for this entity.</summary>
@@ -218,11 +229,12 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
 
     private bool TryGetHeights(EntityUid uid, out float bottom, out float top)
     {
-        if (!_bodyQuery.TryComp(uid, out var body))
+        // What is bolted down is part of the level, whatever it is once loose.
+        if (!_bodyQuery.TryComp(uid, out var body) || Transform(uid).Anchored)
             return _geometry.TryGetSolidHeights(uid, out bottom, out top);
 
         bottom = BottomOf(uid);
-        top = bottom + body.Height;
+        top = bottom + HeightOf((uid, body));
         return true;
     }
 

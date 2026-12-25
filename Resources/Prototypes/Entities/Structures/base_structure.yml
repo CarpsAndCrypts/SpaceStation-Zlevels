@@ -34,6 +34,8 @@
   abstract: true
   components:
   - type: ZLZPhysics # SpaceStation-Zlevels: falls to the level below when loose over an opening
+  - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
+    height: 1
 # These might/might not be a good idea
 #  - type: MovedByPressure
 #  - type: DamageOnHighSpeedImpact

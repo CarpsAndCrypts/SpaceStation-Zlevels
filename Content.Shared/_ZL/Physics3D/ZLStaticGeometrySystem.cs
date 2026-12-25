@@ -446,8 +446,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
             || !_physicsQuery.TryComp(uid, out var physics)
             || !physics.CanCollide
             || physics.BodyType != BodyType.Static
-            || _highGroundQuery.HasComp(uid)
-            || _bodyQuery.HasComp(uid))
+            || _highGroundQuery.HasComp(uid))
             return false;
 
         var layers = 0;
@@ -458,7 +457,7 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         }
 
         height = _colliderQuery.CompOrNull(uid)?.Height
-                 ?? ((layers & TallLayers) != 0 ? ZLPhysics3DSystem.LevelHeight : LowHeight);
+                 ?? ((layers & TallLayers) != 0 ? ZLPhysics3DSystem.LevelHeight : _bodyQuery.CompOrNull(uid)?.Height ?? LowHeight);
         return true;
     }
 

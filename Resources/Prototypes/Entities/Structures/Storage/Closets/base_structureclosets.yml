@@ -5,6 +5,8 @@
   name: closet
   description: A standard-issue Nanotrasen storage unit.
   components:
+  - type: ZLPhysicsBody3D # SpaceStation-Zlevels: taller than other loose structures
+    height: 2
   - type: Animateable
   - type: ResistLocker
   - type: Transform
