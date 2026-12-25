@@ -58,9 +58,15 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>How far round a moving body what is solid is kept loaded, in metres.</summary>
     private const float Reach = 2.5f;
 
+    /// <summary>How far round what it predicts a client loads other bodies, in metres.</summary>
+    private const float PredictedReach = 5f;
+
     private readonly List<EntityUid> _gone = new();
     private readonly HashSet<EntityUid> _seen = new();
     private readonly List<EntityUid> _refilter = new();
+
+    /// <summary>Where the bodies are that this client predicts: which world, and the place of their bottom.</summary>
+    private readonly List<(EntityUid World, System.Numerics.Vector3 Position)> _predicted = new();
     private bool _wasEnabled;
 
     public override void Initialize()
@@ -142,10 +148,13 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         if (_worlds.Enabled)
         {
+            if (prediction)
+                FindPredicted();
+
             var query = EntityQueryEnumerator<ZLPhysicsBody3DComponent, PhysicsComponent, TransformComponent>();
             while (query.MoveNext(out var uid, out var body3D, out var physics, out var xform))
             {
-                if (!CanTake(uid, physics, xform))
+                if (!CanTake(uid, physics, xform) || prediction && !IsNearPredicted(uid, physics, xform))
                     continue;
 
                 if (_worlds.Bodies.TryGetValue(uid, out var known) && StaysAtRest((uid, body3D), known, physics, xform, prediction))
@@ -193,6 +202,37 @@ public sealed partial class ZLPhysics3DController : VirtualController
         }
 
         _refilter.Clear();
+    }
+
+    private void FindPredicted()
+    {
+        _predicted.Clear();
+        var query = EntityQueryEnumerator<ZLPhysicsBody3DComponent, PhysicsComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var physics, out var xform))
+        {
+            if (IsOurs(physics, true) && xform.MapUid is { } map && CanTake(uid, physics, xform))
+                _predicted.Add((_worlds.WorldKey(map), _worlds.GetPosition(uid)));
+        }
+    }
+
+    /// <summary>Whether a client predicts a body or may have one that it predicts run into it. It draws the rest as sent.</summary>
+    private bool IsNearPredicted(EntityUid uid, PhysicsComponent physics, TransformComponent xform)
+    {
+        if (_predicted.Count == 0 || xform.MapUid is not { } map)
+            return false;
+
+        if (IsOurs(physics, true))
+            return true;
+
+        var world = _worlds.WorldKey(map);
+        var position = _worlds.GetPosition(uid);
+        foreach (var (otherWorld, other) in _predicted)
+        {
+            if (otherWorld == world && (other - position).LengthSquared() < PredictedReach * PredictedReach)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Has Box2D ask again which of the things around a body it collides with.</summary>

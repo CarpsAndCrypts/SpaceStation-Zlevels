@@ -24,7 +24,7 @@ namespace Content.IntegrationTests.Tests.ZL.Physics3D;
 
 /// <summary>Bodies that fall, land, rest on things and hit ceilings, on two levels with floors and gravity.</summary>
 [TestFixture]
-public sealed class ZLPhysics3DFallTest : GameTest
+public sealed class ZLPhysics3DFallTest : ZLPhysics3DLevelsTest
 {
     [TestPrototypes]
     private const string Prototypes = @"
@@ -36,83 +36,6 @@ public sealed class ZLPhysics3DFallTest : GameTest
 ";
 
     public override PoolSettings PoolSettings => new() { Connected = false };
-
-    private readonly List<(MapId Id, EntityUid Map, Entity<MapGridComponent> Grid)> _levels = new();
-
-    private ZLPhysics3DSystem Worlds => SEntMan.System<ZLPhysics3DSystem>();
-    private ZLZLevelsSystem Levels => SEntMan.System<ZLZLevelsSystem>();
-    private SharedMapSystem Maps => SEntMan.System<SharedMapSystem>();
-    private SharedPhysicsSystem Physics => SEntMan.System<SharedPhysicsSystem>();
-    private SharedTransformSystem Transforms => SEntMan.System<SharedTransformSystem>();
-
-    private async Task Start(bool gravity = true, bool physics3D = true)
-    {
-        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, physics3D);
-        await Server.WaitPost(() =>
-        {
-            _levels.Clear();
-            var plating = Server.ResolveDependency<ITileDefinitionManager>()["Plating"];
-            var depths = new Dictionary<EntityUid, int>();
-
-            for (var depth = 0; depth < 2; depth++)
-            {
-                var map = Maps.CreateMap(out var id);
-                var grid = Maps.CreateGridEntity(id);
-                if (gravity)
-                {
-                    SEntMan.EnsureComponent<GravityComponent>(grid.Owner);
-                    SEntMan.System<GravitySystem>().EnableGravity(grid.Owner);
-                }
-
-                for (var x = -5; x <= 10; x++)
-                {
-                    for (var y = -5; y <= 5; y++)
-                    {
-                        Maps.SetTile(grid.Owner, grid.Comp, new Vector2i(x, y), new Tile(plating.TileId));
-                    }
-                }
-
-                _levels.Add((id, map, grid));
-                depths[map] = depth;
-            }
-
-            Assert.That(Levels.TryAddMapsIntoNetwork(Levels.CreateMapNetwork(), depths));
-        });
-    }
-
-    private void Open(int level, int x, int y)
-    {
-        var grid = _levels[level].Grid;
-        Maps.SetTile(grid.Owner, grid.Comp, new Vector2i(x, y), Tile.Empty);
-    }
-
-    /// <summary>In the middle of a tile.</summary>
-    private EntityUid Spawn(string id, int level, int x, int y, float height = 0f)
-    {
-        var grid = _levels[level].Grid;
-        var uid = SEntMan.SpawnAtPosition(id, Maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(x, y)));
-        if (height != 0f)
-            Levels.SetZPosition(uid, height);
-
-        return uid;
-    }
-
-    private ZLZPhysicsComponent Z(EntityUid uid) => SEntMan.GetComponent<ZLZPhysicsComponent>(uid);
-
-    private int LevelOf(EntityUid uid)
-    {
-        var map = SEntMan.GetComponent<TransformComponent>(uid).MapID;
-        return _levels.FindIndex(level => level.Id == map);
-    }
-
-    /// <summary>In metres above the floor of the lower level.</summary>
-    private float Height(EntityUid uid) => (LevelOf(uid) + Z(uid).LocalPosition) * ZLPhysics3DSystem.LevelHeight;
-
-    private Vector2 Velocity(EntityUid uid) => SEntMan.GetComponent<PhysicsComponent>(uid).LinearVelocity;
-
-    private float X(EntityUid uid) => Transforms.GetWorldPosition(uid).X;
-
-    private ZLTestFallComponent Log(EntityUid uid) => SEntMan.GetComponent<ZLTestFallComponent>(uid);
 
     [Test]
     public async Task AFallThroughAHoleMatchesTheOldStep()
@@ -216,7 +139,7 @@ public sealed class ZLPhysics3DFallTest : GameTest
         await RunTicksSync(200);
         await Server.WaitPost(() =>
         {
-            var grid = _levels[0].Grid.Owner;
+            var grid = Decks[0].Grid.Owner;
             var body = SEntMan.GetComponent<PhysicsComponent>(grid);
             Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
             Physics.SetLinearDamping(grid, body, 0f);
@@ -233,13 +156,13 @@ public sealed class ZLPhysics3DFallTest : GameTest
         var before = Vector2.Zero;
         await Server.WaitPost(() =>
         {
-            Assert.That(X(_levels[0].Grid), Is.GreaterThan(5f), "The ship flew.");
+            Assert.That(X(Decks[0].Grid), Is.GreaterThan(5f), "The ship flew.");
             Assert.That(Worlds.LoadCount - loads, Is.Zero);
             Assert.That(Levels.IsAwake(upper), Is.False);
             Assert.That(Height(upper), Is.EqualTo(1f).Within(0.05f));
 
             before = SEntMan.GetComponent<TransformComponent>(lower).LocalPosition;
-            Physics.SetLinearVelocity(pusher, Transforms.GetWorldRotation(_levels[0].Grid).RotateVec(new Vector2(12f, 0f)));
+            Physics.SetLinearVelocity(pusher, Transforms.GetWorldRotation(Decks[0].Grid).RotateVec(new Vector2(12f, 0f)));
         });
         await RunTicksSync(20);
 
@@ -259,7 +182,7 @@ public sealed class ZLPhysics3DFallTest : GameTest
         await Server.WaitPost(() =>
         {
             lower = Spawn("ZLTestFallingCrate", 0, 0, 0);
-            var grid = _levels[0].Grid.Owner;
+            var grid = Decks[0].Grid.Owner;
             var body = SEntMan.GetComponent<PhysicsComponent>(grid);
             Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
             Physics.SetLinearDamping(grid, body, 0f);
@@ -654,8 +577,8 @@ public sealed class ZLPhysics3DFallTest : GameTest
         await RunTicksSync(3);
         await Server.WaitPost(() =>
         {
-            Assert.That(Levels.TryGetGridNetwork(_levels[0].Grid, out _));
-            foreach (var (_, _, grid) in _levels)
+            Assert.That(Levels.TryGetGridNetwork(Decks[0].Grid, out _));
+            foreach (var (_, _, grid) in Decks)
             {
                 var body = SEntMan.GetComponent<PhysicsComponent>(grid);
                 Physics.SetBodyType(grid, BodyType.Dynamic, body: body);
@@ -682,7 +605,7 @@ public sealed class ZLPhysics3DFallTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            var deck = _levels[0].Grid;
+            var deck = Decks[0].Grid;
             Assert.That(Transforms.GetWorldPosition(deck).X, Is.GreaterThan(10f), "The ship flew.");
             Assert.That(SEntMan.GetComponent<TransformComponent>(crate).ParentUid, Is.EqualTo(deck.Owner));
             Assert.That(Log(crate).Hits, Is.Not.Empty);

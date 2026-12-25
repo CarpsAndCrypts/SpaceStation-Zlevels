@@ -32,6 +32,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     private readonly Dictionary<EntityUid, Space> _worlds = new();
 
     private readonly List<EntityUid> _emptied = new();
+    private readonly HashSet<Space> _moving = new();
 
     internal readonly Dictionary<EntityUid, ZLBody3DState> Bodies = new();
 
@@ -94,7 +95,8 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>The same, without making one.</summary>
     internal Space? FindWorld(EntityUid map) => _worlds.GetValueOrDefault(WorldKey(map));
 
-    private EntityUid WorldKey(EntityUid map)
+    /// <summary>What a map's world goes by: its stack's network, or the map itself.</summary>
+    internal EntityUid WorldKey(EntityUid map)
     {
         return _zMapQuery.TryComp(map, out var level)
                && level.NetworkUid.IsValid()
@@ -119,10 +121,22 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>How many times a body was read from the game into BEPU. One at rest is not.</summary>
     public int LoadCount { get; internal set; }
 
+    /// <summary>How many times a world was stepped.</summary>
+    public int StepCount { get; private set; }
+
+    /// <summary>Steps the worlds in which something moves.</summary>
     internal void Step(float frameTime)
     {
-        foreach (var world in _worlds.Values)
+        _moving.Clear();
+        foreach (var state in Bodies.Values)
         {
+            if (state is { Dynamic: true, AtRest: false, World: { } world })
+                _moving.Add(world);
+        }
+
+        foreach (var world in _moving)
+        {
+            StepCount++;
             world.TimeStepSettings.TimeStepDuration = frameTime;
             world.Update();
         }
