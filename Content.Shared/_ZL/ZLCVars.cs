@@ -51,4 +51,8 @@ public sealed partial class ZLCVars : CVars
     /// </summary>
     public static readonly CVarDef<bool> ExpeditionLevels =
         CVarDef.Create("zl.expedition_levels", false, CVar.SERVERONLY);
+
+    /// <summary>Steps the 3D physics worlds (BEPUphysics). Off while the 3D physics work is unfinished.</summary>
+    public static readonly CVarDef<bool> Physics3DEnabled =
+        CVarDef.Create("zl.physics3d", false, CVar.SERVER | CVar.REPLICATED);
 }
