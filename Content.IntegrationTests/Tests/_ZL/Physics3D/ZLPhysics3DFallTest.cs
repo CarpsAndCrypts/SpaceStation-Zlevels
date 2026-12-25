@@ -229,6 +229,24 @@ public sealed class ZLPhysics3DFallTest : ZLPhysics3DLevelsTest
     }
 
     [Test]
+    public async Task ASleepingBodyPutElsewhereIsSolidThere()
+    {
+        await Start();
+        EntityUid lower = default, upper = default;
+        await Server.WaitPost(() => lower = Spawn("ZLTestFallingCrate", 0, 0, 0));
+        await RunTicksSync(200);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Levels.IsAwake(lower), Is.False);
+            Transforms.SetWorldPosition(lower, new Vector2(4.5f, 0.5f));
+            upper = Spawn("ZLTestFallingCrate", 0, 4, 0, 0.8f);
+        });
+        await RunTicksSync(60);
+
+        await Server.WaitAssertion(() => Assert.That(Height(upper), Is.EqualTo(1f).Within(0.05f)));
+    }
+
+    [Test]
     public async Task AChangeFarAwayWakesNothing()
     {
         await Start();
