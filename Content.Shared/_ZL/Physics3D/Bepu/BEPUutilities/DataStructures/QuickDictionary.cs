@@ -75,7 +75,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 #endif
             get
             {
-                Debug.Assert(index >= 0 && index < count, "Index should be within the list's size.");
+                Robust.Shared.Utility.DebugTools.Assert(index >= 0 && index < count, "Index should be within the list's size.");
                 return new KeyValuePair<TKey, TValue>(Keys[index], Values[index]);
             }
 #if FORCEINLINE
@@ -83,7 +83,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 #endif
             set
             {
-                Debug.Assert(index >= 0 && index < count, "Index should be within the list's size.");
+                Robust.Shared.Utility.DebugTools.Assert(index >= 0 && index < count, "Index should be within the list's size.");
                 Keys[index] = value.Key;
                 Values[index] = value.Value;
             }
@@ -445,7 +445,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
         private void Validate()
         {
 #if DEBUG
-            Debug.Assert(table != null, "The QuickDictionary must have its internal buffers and pools available; default-constructed or disposed QuickSets should not be used.");
+            Robust.Shared.Utility.DebugTools.Assert(table != null, "The QuickDictionary must have its internal buffers and pools available; default-constructed or disposed QuickSets should not be used.");
         
 #endif
         }

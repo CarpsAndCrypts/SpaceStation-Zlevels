@@ -305,7 +305,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems.Hierarc
             //float DEBUGlastVolume = currentVolume;
             currentVolume = (BoundingBox.Max.X - BoundingBox.Min.X) * (BoundingBox.Max.Y - BoundingBox.Min.Y) * (BoundingBox.Max.Z - BoundingBox.Min.Z);
             //if (Math.Abs(currentVolume - DEBUGlastVolume) > .000001 * (DEBUGlastVolume + currentVolume))
-            //    Debug.WriteLine(":Break>:)");
+            //    { }
         }
 
         internal static LockingResourcePool<RawList<LeafNode>> nodeListPool = new LockingResourcePool<RawList<LeafNode>>(() => new RawList<LeafNode>());

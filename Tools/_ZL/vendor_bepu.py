@@ -146,6 +146,23 @@ def replace_forbidden_types(files):
         files[name] = gate_conditionals(text)
 
 
+def replace_debug_calls(files):
+    """System.Diagnostics.Debug is not whitelisted, and Debug and DebugOpt builds keep the calls."""
+    for name, text in files.items():
+        text = re.sub(r"(?:System\.Diagnostics\.)?\bDebug\.Assert\(", "Robust.Shared.Utility.DebugTools.Assert(", text)
+        files[name] = re.sub(r'\bDebug\.WriteLine\("[^"]*"\);', "{ }", text)
+
+    # An assert now throws, so a failed one must not leave a shared pool locked for the other side's thread.
+    pool = "BEPUutilities/ResourceManagement/LockingBufferPool.cs"
+    for call in ("var toReturn = base.TakeFromPoolIndex(poolIndex);", "base.GiveBack(buffer, poolIndex);"):
+        result = "return toReturn;" if call.startswith("var") else ""
+        body = [call] + ([result] if result else [])
+        replace(files, pool,
+                rf"locker\.Enter\(\);\s*{re.escape(call)}\s*locker\.Exit\(\);" + (rf"\s*{result}" if result else ""),
+                "locker.Enter();\n            try\n            {\n                " + "\n                ".join(body)
+                + "\n            }\n            finally\n            {\n                locker.Exit();\n            }")
+
+
 def move_to_content_namespace(text):
     """The sandbox only allows types defined under Content namespaces."""
     return re.sub(r"^([ \t]*(?:namespace|using(?: +\w+ *=)?) +)(BEPU)", rf"\g<1>{NAMESPACE}.\2", text, flags=re.M)
@@ -168,7 +185,8 @@ def localise_usings(text):
 def check(files):
     for name, text in files.items():
         code = re.sub(r"//.*", "", text)
-        for pattern in (r"\[ThreadStatic\]", r"(?<![\w.>])Thread\.(Sleep|Yield|SpinWait)", r"\bAutoResetEvent\b"):
+        for pattern in (r"\[ThreadStatic\]", r"(?<![\w.>])Thread\.(Sleep|Yield|SpinWait)", r"\bAutoResetEvent\b",
+                        r"\bDebug\.(Assert|Write)"):
             if re.search(pattern, code):
                 sys.exit(f"{name}: still contains {pattern!r}")
 
@@ -192,6 +210,7 @@ def main():
     patch(files)
     construct_without_activator(files)
     replace_forbidden_types(files)
+    replace_debug_calls(files)
     files = {name: move_to_content_namespace(localise_usings(text)) for name, text in files.items()}
     check(files)
 

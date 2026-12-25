@@ -184,7 +184,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             simplex.GetClosestPoints(out localClosestPointA, out localClosestPointB);
             //simplex.VerifyContributions();
             //if (Vector3.Distance(localClosestPointA - localClosestPointB, closestPoint) > .00001f)
-            //    Debug.WriteLine("break.");
+            //    { }
             simplex.UpdateCachedSimplex(ref cachedSimplex);
             return false;
         }

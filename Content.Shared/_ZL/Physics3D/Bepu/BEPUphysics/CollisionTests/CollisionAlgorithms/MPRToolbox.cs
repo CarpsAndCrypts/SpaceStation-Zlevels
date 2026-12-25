@@ -269,7 +269,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -389,7 +389,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 }
 
                 //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-                //    Debug.WriteLine("Break.");
+                //    { }
 
             }
 
@@ -533,7 +533,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -601,7 +601,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 }
 
                 //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-                //    Debug.WriteLine("Break.");
+                //    { }
 
             }
 
@@ -736,7 +736,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref Toolbox.ZeroVector, ref v1, ref v2, ref v3, ref direction))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -879,7 +879,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 #endregion
 
                 //if (!VerifySimplex(ref Toolbox.ZeroVector, ref v1, ref v2, ref v3, ref direction))
-                //    Debug.WriteLine("Break.");
+                //    { }
             }
         }
 
@@ -1020,7 +1020,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref Toolbox.ZeroVector, ref v1, ref v2, ref v3, ref direction))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -1178,7 +1178,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 #endregion
 
                 //if (!VerifySimplex(ref Toolbox.ZeroVector, ref v1, ref v2, ref v3, ref direction))
-                //    Debug.WriteLine("Break.");
+                //    { }
             }
         }
 
@@ -1245,7 +1245,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 }
 
                 //if (contact.PenetrationDepth > 1)
-                //    Debug.WriteLine("Break.");
+                //    { }
 
                 //Correct the penetration depth.
                 RefinePenetration(shapeA, shapeB, ref localTransformB, contact.PenetrationDepth, ref contact.Normal, out contact.PenetrationDepth, out contact.Normal, out contact.Position);
@@ -1827,7 +1827,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref rayDirection))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -1968,7 +1968,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 }
 
                 //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref rayDirection))
-                //    Debug.WriteLine("Break.");
+                //    { }
 
             }
 
@@ -2096,7 +2096,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -2208,7 +2208,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 }
 
                 //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-                //    Debug.WriteLine("Break.");
+                //    { }
 
             }
 
@@ -2471,7 +2471,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             }
 
             //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
 
             // Refine the portal.
@@ -2542,7 +2542,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
                 }
 
                 //if (!VerifySimplex(ref v0, ref v1, ref v2, ref v3, ref localPoint.Position))
-                //    Debug.WriteLine("Break.");
+                //    { }
 
             }
 

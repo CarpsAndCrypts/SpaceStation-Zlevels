@@ -46,7 +46,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
         /// <returns>Exponent associated with the buffer pool which would hold the given count of elements.</returns>
         public static int GetPoolIndex(int count)
         {
-            Debug.Assert(count >= 0 && count < (1 << MaximumPoolIndex), "Count must be from 0 to " + ((1 << MaximumPoolIndex) - 1) + ", inclusive.");
+            Robust.Shared.Utility.DebugTools.Assert(count >= 0 && count < (1 << MaximumPoolIndex), "Count must be from 0 to " + ((1 << MaximumPoolIndex) - 1) + ", inclusive.");
             //We want the buffer which would fully contain the count, so it should be effectively Ceiling(Log(count)).
             //Doubling the value (and subtracting one, to avoid the already-a-power-of-two case) takes care of this.
             count = ((count > 0 ? count : 1) << 1) - 1;
@@ -85,7 +85,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
         /// <returns>Pool of the requested size.</returns>
         public virtual T[] TakeFromPoolIndex(int poolIndex)
         {
-            Debug.Assert(poolIndex >= 0 && poolIndex <= MaximumPoolIndex, "Pool index should be from 0 to " + MaximumPoolIndex + " inclusive.");
+            Robust.Shared.Utility.DebugTools.Assert(poolIndex >= 0 && poolIndex <= MaximumPoolIndex, "Pool index should be from 0 to " + MaximumPoolIndex + " inclusive.");
             T[] toReturn;
             if (pools[poolIndex].Count > 0)
             {
@@ -118,12 +118,12 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
         public virtual void GiveBack(T[] buffer, int poolIndex)
         {
 #if DEBUG
-            Debug.Assert(outstandingResources.Remove(buffer), "The buffer being returned must come from this pool, and buffers should only be returned once.");
+            Robust.Shared.Utility.DebugTools.Assert(outstandingResources.Remove(buffer), "The buffer being returned must come from this pool, and buffers should only be returned once.");
             if (CheckIfReturnedBuffersAreClean)
             {
                 for (int i = 0; i < buffer.Length; ++i)
                 {
-                    Debug.Assert(EqualityComparer<T>.Default.Equals(buffer[i], default(T)), "Buffers being returned to the pool should be clean. Every index should hold default(T).");
+                    Robust.Shared.Utility.DebugTools.Assert(EqualityComparer<T>.Default.Equals(buffer[i], default(T)), "Buffers being returned to the pool should be clean. Every index should hold default(T).");
                 }
             }
 #endif

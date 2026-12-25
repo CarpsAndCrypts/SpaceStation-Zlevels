@@ -110,7 +110,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
             MaximumTractionSlope = maximumTractionSlope;
             MaximumSupportSlope = maximumSupportSlope;
             HeadThreshold = headThreshold;
-            Debug.Assert(SupportThreshold <= TractionThreshold, "The character's support threshold should be no higher than the traction threshold for the traction threshold to be meaningful.");
+            Robust.Shared.Utility.DebugTools.Assert(SupportThreshold <= TractionThreshold, "The character's support threshold should be no higher than the traction threshold for the traction threshold to be meaningful.");
         }
 
         /// <summary>

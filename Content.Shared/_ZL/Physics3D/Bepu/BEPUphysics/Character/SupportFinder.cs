@@ -206,7 +206,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
                     return;
                 }
                 //There were no traction providing contacts, so check the support ray.
-                Debug.Assert(SupportRayData != null, "If the character has traction but there are no contacts, there must be a ray cast with traction.");
+                Robust.Shared.Utility.DebugTools.Assert(SupportRayData != null, "If the character has traction but there are no contacts, there must be a ray cast with traction.");
                 verticalSupportData.Position = SupportRayData.Value.HitData.Location;
                 verticalSupportData.Normal = SupportRayData.Value.HitData.Normal;
                 verticalSupportData.Depth = Vector3.Dot(down, SupportRayData.Value.HitData.Normal) * (BottomDistance - SupportRayData.Value.HitData.T);
@@ -315,7 +315,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
             //Assume vertical rotational invariance. Spheres, cylinders, and capsules don't have varying horizontal radii.
             Vector3 extremePoint;
             var convexShape = characterBody.CollisionInformation.Shape as ConvexShape;
-            Debug.Assert(convexShape != null, "Character bodies must be convex.");
+            Robust.Shared.Utility.DebugTools.Assert(convexShape != null, "Character bodies must be convex.");
 
             //Find the lowest point on the collision shape.
             convexShape.GetLocalExtremePointWithoutMargin(ref Toolbox.DownVector, out extremePoint);

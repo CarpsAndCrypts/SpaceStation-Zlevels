@@ -120,7 +120,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 
         private void Resize(int newPoolIndex)
         {
-            Debug.Assert(count <= (1 << newPoolIndex), "New pool index must contain all elements in the queue.");
+            Robust.Shared.Utility.DebugTools.Assert(count <= (1 << newPoolIndex), "New pool index must contain all elements in the queue.");
             var oldQueue = this;
             this = new QuickQueue<T>(pool, newPoolIndex);
             count = oldQueue.Count;
@@ -374,7 +374,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
         void ValidateIndex(int index)
         {
 #if DEBUG
-            Debug.Assert(index >= 0 && index < Count, "Index must be nonnegative and less than the number of elements in the queue.");
+            Robust.Shared.Utility.DebugTools.Assert(index >= 0 && index < Count, "Index must be nonnegative and less than the number of elements in the queue.");
         
 #endif
         }
@@ -383,7 +383,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
         private void Validate()
         {
 #if DEBUG
-            Debug.Assert(pool != null, "Should not use a default-constructed or disposed QuickQueue.");
+            Robust.Shared.Utility.DebugTools.Assert(pool != null, "Should not use a default-constructed or disposed QuickQueue.");
         
 #endif
         }

@@ -132,7 +132,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionA
             //    (Vector3.DistanceSquared(closestA, closestAnew) > .0001f ||
             //    Vector3.DistanceSquared(closestB, closestBnew) > .0001f)))// ||
             //    //Math.Abs(Vector3.Dot(closestB - closestA, closestBnew - closestAnew) - Vector3.Dot(closestB - closestA, closestB - closestA)) > Toolbox.Epsilon)))
-            //    Debug.WriteLine("Break.");
+            //    { }
 
             //Vector3 sub;
             //Vector3.Subtract(ref closestA, ref closestB, out sub);

@@ -28,9 +28,15 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
         public override T[] TakeFromPoolIndex(int poolIndex)
         {
             locker.Enter();
-            var toReturn = base.TakeFromPoolIndex(poolIndex);
-            locker.Exit();
-            return toReturn;
+            try
+            {
+                var toReturn = base.TakeFromPoolIndex(poolIndex);
+                return toReturn;
+            }
+            finally
+            {
+                locker.Exit();
+            }
         }
         
         /// <summary>
@@ -41,8 +47,14 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
         public override void GiveBack(T[] buffer, int poolIndex)
         {
             locker.Enter();
-            base.GiveBack(buffer, poolIndex);
-            locker.Exit();
+            try
+            {
+                base.GiveBack(buffer, poolIndex);
+            }
+            finally
+            {
+                locker.Exit();
+            }
         }
 
 

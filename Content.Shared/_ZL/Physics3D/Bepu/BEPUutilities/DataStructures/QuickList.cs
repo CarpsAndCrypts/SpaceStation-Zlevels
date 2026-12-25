@@ -48,7 +48,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
             get { return count; }
             set
             {
-                Debug.Assert(value >= 0 && value <= Elements.Length, "Count should fit in the current backing array length.");
+                Robust.Shared.Utility.DebugTools.Assert(value >= 0 && value <= Elements.Length, "Count should fit in the current backing array length.");
                 count = value;
             }
         }
@@ -110,7 +110,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 
         private void Resize(int newPoolIndex)
         {
-            Debug.Assert(Count <= (1 << newPoolIndex), "New pool index must contain all elements in the list.");
+            Robust.Shared.Utility.DebugTools.Assert(Count <= (1 << newPoolIndex), "New pool index must contain all elements in the list.");
             var oldList = this;
             this = new QuickList<T>(pool, newPoolIndex);
             Count = oldList.Count;
@@ -471,7 +471,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
         void ValidateIndex(int index)
         {
 #if DEBUG
-            Debug.Assert(index >= 0 && index < Count, "Index must be nonnegative and less than the number of elements in the list.");
+            Robust.Shared.Utility.DebugTools.Assert(index >= 0 && index < Count, "Index must be nonnegative and less than the number of elements in the list.");
         
 #endif
         }
@@ -480,7 +480,7 @@ namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
         private void Validate()
         {
 #if DEBUG
-            Debug.Assert(pool != null, "Should not use a default-constructed or disposed QuickList.");
+            Robust.Shared.Utility.DebugTools.Assert(pool != null, "Should not use a default-constructed or disposed QuickList.");
         
 #endif
         }
