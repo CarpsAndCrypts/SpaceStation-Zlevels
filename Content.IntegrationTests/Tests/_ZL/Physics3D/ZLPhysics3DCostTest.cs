@@ -109,18 +109,23 @@ public sealed class ZLPhysics3DCostTest : GameTest
         await RunTicksSync(60);
 
         var random = new Random(1);
-        var resting = new List<EntityUid>();
+        var walking = new List<(EntityUid Uid, Vector2 Way)>();
         var moving = new List<EntityUid>();
         await Server.WaitPost(() =>
         {
-            for (var i = 0; i < 220; i++)
+            for (var i = 0; i < 20; i++)
             {
-                (i < 200 ? resting : moving).Add(SEntMan.SpawnEntity("ZLPhysics3DTestCrate", tiles[random.Next(tiles.Count)]));
+                moving.Add(SEntMan.SpawnEntity("CrateGeneric", tiles[random.Next(tiles.Count)]));
+            }
+
+            for (var i = 0; i < 10; i++)
+            {
+                walking.Add((SEntMan.SpawnEntity("MobHuman", tiles[random.Next(tiles.Count)]), Vector2.Zero));
             }
         });
 
         // Off, on, off, on: the first round also warms everything up.
-        for (var round = 0; round < 4; round++)
+        for (var round = 0; round < 10; round++)
         {
             var on = round % 2 == 1;
             await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, on);
@@ -137,6 +142,14 @@ public sealed class ZLPhysics3DCostTest : GameTest
                         if (tick % 30 == 0)
                             Physics.SetLinearVelocity(uid, new Angle(random.NextDouble() * Math.Tau).ToVec() * 6f);
                     }
+
+                    for (var i = 0; i < walking.Count; i++)
+                    {
+                        if (tick % 30 == 0)
+                            walking[i] = (walking[i].Uid, new Angle(random.NextDouble() * Math.Tau).ToVec() * 4.5f);
+
+                        Physics.SetLinearVelocity(walking[i].Uid, walking[i].Way);
+                    }
                 });
 
                 var (gen0, gen1, gen2) = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
@@ -149,7 +162,7 @@ public sealed class ZLPhysics3DCostTest : GameTest
 
             times.Sort();
             TestContext.Out.WriteLine(
-                $"MEASURED 3D {(on ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2} at tick {worst.Tick} with {worst.Collections} collections");
+                $"MEASURED 3D {(on ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2} at tick {worst.Tick} with {worst.Collections} collections, {Worlds.BodyCount} bodies");
         }
     }
 }

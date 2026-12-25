@@ -141,7 +141,8 @@ public abstract partial class ZLSharedZLevelsSystem
         if (!Resolve(entity, ref entity.Comp, false))
             return;
 
-        if (_activeQuery.HasComp(entity))
+        // Something anchored that is deleted is let go first, which would wake it.
+        if (_activeQuery.HasComp(entity) || TerminatingOrDeleted(entity))
             return;
 
         // SpaceStation-Zlevels: a client never steps a body it does not predict, so it never wakes one either.
