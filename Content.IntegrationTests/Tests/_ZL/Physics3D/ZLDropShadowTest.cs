@@ -103,13 +103,73 @@ public sealed class ZLDropShadowTest : ZLPhysics3DLevelsTest
     public async Task WhatIsOverheadDoesNotCatchAShadow()
     {
         await StartWithViewer();
-        await Server.WaitPost(() => Spawn("ZLPhysics3DTestCrate", 0, 0, 0, 0.55f));
-        var shadows = await ShadowsOf(0, 0.1f);
+        await Server.WaitPost(() => Spawn("ZLPhysics3DTestCrate", 0, 0, 0, 0.65f));
+        var shadows = await ShadowsOf(0, 0.2f);
 
         Assert.That(shadows, Has.Count.EqualTo(2));
         shadows.Sort((a, b) => a.SurfaceHeight.CompareTo(b.SurfaceHeight));
         Assert.That(shadows[0].SurfaceHeight, Is.Zero);
-        Assert.That(shadows[1].SurfaceHeight, Is.EqualTo(0.5f).Within(0.01f));
+        Assert.That(shadows[1].SurfaceHeight, Is.EqualTo(0.6f).Within(0.01f));
+    }
+
+    /// <summary>A stair carries what is on it, so someone walking up or down has no gap under them.</summary>
+    [TestCase(2f)]
+    [TestCase(-2f)]
+    public async Task WalkingAStairCastsNoShadow(float speed)
+    {
+        await Start();
+        EntityUid mob = default;
+        await Server.WaitPost(() =>
+        {
+            Open(1, 0, 0);
+            Spawn("ZLZLevelStairsSteel", 0, 0, 0);
+            mob = Spawn("MobHuman", speed > 0f ? 0 : 1, 0, speed > 0f ? -1 : 1);
+            Server.PlayerMan.SetAttachedEntity(Pair.Player!, Spawn("MobHuman", 0, -3, 0));
+        });
+        await RunUntilSynced();
+
+        var raised = 0;
+        for (var tick = 0; tick < 60; tick++)
+        {
+            await Server.WaitPost(() => Physics.SetLinearVelocity(mob, new Vector2(0f, speed)));
+            await RunTicksSync(1);
+            await Client.WaitAssertion(() =>
+            {
+                CEntMan.FrameUpdate(1f / 60f);
+                var client = CEntMan.GetEntity(SEntMan.GetNetEntity(mob));
+                var height = CEntMan.GetComponent<ZLZPhysicsComponent>(client).LocalPosition;
+                raised += height is > 0.2f and < 0.9f ? 1 : 0;
+                Assert.That(CEntMan.System<ZLDropShadowSystem>().Shadows, Is.Empty, $"Tick {tick}, height {height}");
+            });
+        }
+
+        Assert.That(raised, Is.GreaterThan(3), "It was on the stair.");
+    }
+
+    [Test]
+    public async Task ACrateOverAStairShadowsTheStair()
+    {
+        await StartWithViewer();
+        await Server.WaitPost(() => Spawn("ZLZLevelStairsSteel", 0, 0, 0));
+
+        await RunTicksSync(5);
+
+        // Over its lower half: it is a level high from the middle on. A stair takes hold of what is over it, so the
+        // crate comes down on it.
+        await Server.WaitPost(() => Transforms.SetWorldPosition(Spawn("ZLPhysics3DTestCrate", 0, 0, 0, 0.9f), new Vector2(0.5f, 0.2f)));
+        var shadows = new List<ZLDropShadow>();
+        for (var tick = 0; tick < 30; tick++)
+        {
+            await RunTicksSync(1);
+            await Client.WaitPost(() =>
+            {
+                CEntMan.FrameUpdate(1f / 60f);
+                shadows.AddRange(CEntMan.System<ZLDropShadowSystem>().Shadows);
+            });
+        }
+
+        Assert.That(shadows, Has.Count.InRange(3, 29), "While it falls, and not once it has landed.");
+        Assert.That(shadows, Has.All.Property(nameof(ZLDropShadow.SurfaceHeight)).EqualTo(0.48f).Within(0.01f));
     }
 
     [Test]

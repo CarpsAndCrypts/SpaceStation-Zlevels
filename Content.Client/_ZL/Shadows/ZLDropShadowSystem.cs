@@ -25,6 +25,12 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
     /// <summary>A body this little over what is under it, in levels, stands on it.</summary>
     private const float Gap = 0.02f;
 
+    /// <summary>
+    /// A body this close to the ground vertical physics has for it, in levels, is standing or walking. A stair ends a
+    /// tenth over the floor and its top is a little over what a body can reach.
+    /// </summary>
+    private const float Step = 0.15f;
+
     private const float NearOpacity = 0.4f;
     private const float FarOpacity = 0.15f;
 
@@ -43,6 +49,7 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
     [Dependency] private EntityQuery<ZLShuttleClimbComponent> _climbQuery = default!;
+    [Dependency] private EntityQuery<ZLZLevelHighGroundComponent> _highGroundQuery = default!;
     [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLZVisualHeightComponent> _visualQuery = default!;
@@ -79,6 +86,7 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
                 || !_zPhysicsQuery.TryComp(uid, out var height)
                 || !_xformQuery.TryComp(uid, out var xform)
                 || xform.MapUid is not { } map
+                || MathF.Abs(height.LocalPosition - height.CachedGroundHeight) < Step
                 || !CastsShadow(uid, xform))
                 continue;
 
@@ -134,7 +142,7 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
                 level = below;
             }
 
-            if (TryGetSurface(level, position, height.LocalPosition + levelsDown, out surface))
+            if (TryGetSurface(level, position, height.LocalPosition + levelsDown, height.CachedGroundHeight + levelsDown, out surface))
                 return true;
         }
 
@@ -142,7 +150,8 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
     }
 
     /// <summary>The highest thing on one level that is no higher than a body's bottom.</summary>
-    private bool TryGetSurface(EntityUid level, Vector2 position, float bottom, out float surface)
+    /// <param name="ground">Where vertical physics has the body's ground, which is what a stair or a ramp counts as.</param>
+    private bool TryGetSurface(EntityUid level, Vector2 position, float bottom, float ground, out float surface)
     {
         surface = 0f;
         if (!_mapQuery.TryComp(level, out var map))
@@ -159,7 +168,9 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
             var anchored = _maps.GetAnchoredEntitiesEnumerator(gridUid, grid, tile);
             while (anchored.MoveNext(out var structure))
             {
-                if (_geometry.TryGetSolidHeights(structure.Value, out _, out var top))
+                if (_highGroundQuery.HasComp(structure))
+                    found |= Raise(ground, bottom, ref surface);
+                else if (_geometry.TryGetSolidHeights(structure.Value, out _, out var top))
                     found |= Raise((top - floor) / ZLPhysics3DSystem.LevelHeight, bottom, ref surface);
             }
         }

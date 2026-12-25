@@ -13,6 +13,7 @@ using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 
@@ -357,11 +358,12 @@ public sealed class ZLPhysics3DPredictionTest : ZLPhysics3DLevelsTest
         var player = await Start(6, "ZLPhysics3DTestRunner");
         var client = OnClient(player);
         var random = new Random(1);
+        var crates = new List<EntityUid>();
         await Server.WaitPost(() =>
         {
             for (var i = 0; i < 200; i++)
             {
-                Spawn("ZLPhysics3DTestCrate", 0, random.Next(-5, 11), random.Next(-5, 6));
+                crates.Add(Spawn("ZLPhysics3DTestCrate", 0, random.Next(-5, 11), random.Next(-5, 6)));
             }
         });
 
@@ -370,8 +372,22 @@ public sealed class ZLPhysics3DPredictionTest : ZLPhysics3DLevelsTest
             await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, round % 2 == 1);
             await RunTicksSync(300);
             var times = new List<double>();
+            var bodies = 0;
             for (var tick = 0; tick < 300; tick++)
             {
+                // Back into the thick of it, and shove the crates about, so that every round is the same work.
+                if (tick % 60 == 0)
+                {
+                    await Server.WaitPost(() =>
+                    {
+                        Transforms.SetWorldPosition(player, new Vector2(1.5f, 0.5f));
+                        foreach (var crate in crates)
+                        {
+                            Physics.SetLinearVelocity(crate, new Angle(random.NextDouble() * Math.Tau).ToVec() * 3f);
+                        }
+                    });
+                }
+
                 if (tick % 30 == 0)
                 {
                     var state = tick % 60 == 0 ? BoundKeyState.Down : BoundKeyState.Up;
@@ -382,11 +398,12 @@ public sealed class ZLPhysics3DPredictionTest : ZLPhysics3DLevelsTest
                 var watch = Stopwatch.StartNew();
                 await Client.WaitRunTicks(1);
                 times.Add(watch.Elapsed.TotalMilliseconds);
+                await Client.WaitPost(() => bodies += ClientWorlds.BodyCount);
             }
 
             times.Sort();
             TestContext.Out.WriteLine(
-                $"MEASURED client 3D {(round % 2 == 1 ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2}");
+                $"MEASURED client 3D {(round % 2 == 1 ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2}, {bodies / 300} bodies loaded");
         }
     }
 
