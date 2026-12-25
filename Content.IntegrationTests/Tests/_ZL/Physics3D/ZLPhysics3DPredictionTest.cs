@@ -270,7 +270,7 @@ public sealed class ZLPhysics3DPredictionTest : ZLPhysics3DLevelsTest
     [Test]
     public async Task AClientThatPredictsNothingStepsNothing()
     {
-        await Start(1, "MobHuman");
+        await Start(1, "MobObserver");
         var crates = new EntityUid[5];
         await Server.WaitPost(() =>
         {

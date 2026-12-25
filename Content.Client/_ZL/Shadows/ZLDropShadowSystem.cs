@@ -180,7 +180,8 @@ public sealed partial class ZLDropShadowSystem : EntitySystem
         _lookup.GetEntitiesInRange(map.MapId, position, 0.01f, _under, LookupFlags.Dynamic | LookupFlags.Sundries);
         foreach (var other in _under)
         {
-            if (_zPhysicsQuery.TryComp(other, out var otherHeight))
+            // What rides on another is not under it.
+            if (_zPhysicsQuery.TryComp(other, out var otherHeight) && !_zPhysicsQuery.HasComp(Transform(other).ParentUid))
                 found |= Raise(otherHeight.LocalPosition + _worlds.HeightOf(other) / ZLPhysics3DSystem.LevelHeight, bottom, ref surface);
         }
 

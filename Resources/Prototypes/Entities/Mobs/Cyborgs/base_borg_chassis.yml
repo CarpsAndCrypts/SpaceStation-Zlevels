@@ -234,6 +234,8 @@
   parent: BaseBorgChassisNotIonStormable
   id: BaseBorgChassis
   components:
+  - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
+    height: 1.2
   - type: IonStormTarget
   - type: Destructible
     generateOverkillThreshold: false

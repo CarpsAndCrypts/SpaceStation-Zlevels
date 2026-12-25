@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared.Standing;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
@@ -20,12 +21,16 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>A level's height in metres. Local height 0..1 spans it.</summary>
     public const float LevelHeight = 2.5f;
 
+    /// <summary>How high somebody lying down is, in metres.</summary>
+    private const float LyingHeight = 0.5f;
+
     private const float Slack = 0.05f;
 
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<StandingStateComponent> _standingQuery = default!;
     [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
 
     public bool Enabled { get; private set; }
@@ -82,7 +87,12 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     }
 
     /// <summary>How high a 3D body is now, in metres.</summary>
-    public float HeightOf(Entity<ZLPhysicsBody3DComponent> ent) => ent.Comp.Height;
+    public float HeightOf(Entity<ZLPhysicsBody3DComponent> ent)
+    {
+        return _standingQuery.TryComp(ent, out var standing) && !standing.Standing
+            ? MathF.Min(ent.Comp.Height, LyingHeight)
+            : ent.Comp.Height;
+    }
 
     /// <summary>What a 3D body weighs, in kilograms.</summary>
     public float MassOf(Entity<ZLPhysicsBody3DComponent> ent)
@@ -227,7 +237,8 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
                || HeightsOverlap(bottom, top - bottom, otherBottom, otherTop - otherBottom);
     }
 
-    private bool TryGetHeights(EntityUid uid, out float bottom, out float top)
+    /// <summary>The bottom and top of a 3D body or an anchored thing, in metres above the floor of depth 0.</summary>
+    public bool TryGetHeights(EntityUid uid, out float bottom, out float top)
     {
         // What is bolted down is part of the level, whatever it is once loose.
         if (!_bodyQuery.TryComp(uid, out var body) || Transform(uid).Anchored)
@@ -308,11 +319,20 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
                       {
                           ZLStaticChunk chunk => ZLStaticGeometrySystem.SharesFrame(body, chunk),
                           ZLStaticPiece { Owner.Valid: false } slab => IsCeiling(body, slab),
-                          ZLStaticPiece piece => (body.Mask & piece.Layer) != 0 || (piece.Mask & body.Layer) != 0,
+                          ZLStaticPiece piece => (body.Mask & piece.Layer) != 0
+                                                   || (piece.Mask & body.Layer) != 0
+                                                   || piece.Chunk.Entities.TryGetValue(piece.Owner, out var structure)
+                                                   && Carries(body, piece.Layer, piece.Chunk.LevelBottom + structure.Height),
                           _ => false,
                       };
 
         return collide ? CollisionRule.Normal : CollisionRule.NoBroadPhase;
+    }
+
+    /// <summary>Whether something of these layers, with its top there, is under a body that is on it or over it.</summary>
+    private static bool Carries(ZLBody3DState body, int layer, float top)
+    {
+        return (body.CarryMask & layer) != 0 && body.Bottom >= top - Slack;
     }
 
     /// <summary>

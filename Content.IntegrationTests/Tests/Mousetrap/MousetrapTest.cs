@@ -73,7 +73,8 @@ public sealed class MousetrapMouseMoveOverTest : MovementTest
         });
 
         await Move(DirectionFlag.West, 1f);
-        Assert.That(Delta(), Is.LessThan(0.1), "Mouse moved past active mousetrap.");
+        // SpaceStation-Zlevels: was 0.1. The 3D physics stops it 4 cm further into the wall, so the trap springs a tick later.
+        Assert.That(Delta(), Is.LessThan(0.2), "Mouse moved past active mousetrap.");
 
         // Walking over an active trap triggers it
         Assert.That(_sDamageableSystem.GetTotalDamage(SPlayer), Is.GreaterThan(startingDamage), "Mouse did not take damage from active trap!");

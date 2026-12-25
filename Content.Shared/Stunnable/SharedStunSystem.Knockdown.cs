@@ -14,6 +14,7 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Standing;
+using Content.Shared.ZL.Physics3D; // SpaceStation-Zlevels
 using Robust.Shared.Audio;
 using Robust.Shared.Configuration;
 using Robust.Shared.Input.Binding;
@@ -35,6 +36,7 @@ public abstract partial class SharedStunSystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private StandingStateSystem _standingState = default!;
     [Dependency] private IConfigurationManager _cfgManager = default!;
+    [Dependency] private ZLPhysics3DSystem _physics3D = default!; // SpaceStation-Zlevels
 
     [Dependency] private EntityQuery<CrawlerComponent> _crawlerQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixtureQuery = default!;
@@ -476,6 +478,10 @@ public abstract partial class SharedStunSystem
 
         foreach (var ent in intersecting)
         {
+            // SpaceStation-Zlevels: what somebody lies on top of leaves them room to stand.
+            if (_physics3D.Enabled && !_physics3D.HeightsOverlap(entity, ent))
+                continue;
+
             if (!_fixtureQuery.TryGetComponent(ent, out var fixtures))
                 continue;
 

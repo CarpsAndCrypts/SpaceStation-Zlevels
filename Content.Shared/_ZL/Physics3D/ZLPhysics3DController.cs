@@ -1,7 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Shared.Climbing.Components;
+using Content.Shared.Climbing.Systems;
 using Content.Shared.Friction;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Physics.Controllers;
+using Content.Shared.Standing;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
 using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
@@ -37,6 +41,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>What hits a wall slower than this does not bounce, in m/s.</summary>
     private const float BounceSpeed = 1f;
 
+    /// <summary>A change of height smaller than this is the arithmetic's, in metres.</summary>
+    private const float Rounding = 0.0001f;
+
     /// <summary>A body Box2D has put to sleep is not woken for less than this, in m/s and in metres.</summary>
     private const float Rest = 0.01f;
 
@@ -53,6 +60,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
     [Dependency] private EntityQuery<JointComponent> _jointQuery = default!;
+    [Dependency] private EntityQuery<PullerComponent> _pullerQuery = default!;
+    [Dependency] private EntityQuery<PullableComponent> _pullableQuery = default!;
+    [Dependency] private EntityQuery<ClimbingComponent> _climbingQuery = default!;
+    [Dependency] private EntityQuery<StandingStateComponent> _standingQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
 
     /// <summary>How far round a moving body what is solid is kept loaded, in metres.</summary>
@@ -75,6 +86,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
         // The movement controllers run before tile friction, so this is after every wanted velocity is set.
         UpdatesAfter.Add(typeof(TileFrictionController));
         UpdatesAfter.Add(typeof(SharedConveyorController));
+
+        // It carries a climber over to what they climb.
+        UpdatesAfter.Add(typeof(ClimbSystem));
 
         // Vertical physics takes the heights from here.
         UpdatesBefore.Add(typeof(ZLZPhysicsController));
@@ -249,16 +263,30 @@ public sealed partial class ZLPhysics3DController : VirtualController
     }
 
     /// <summary>
-    /// Whether a body is loose. One that is bolted down is part of the level, one that is put away or attached to something (buckled, embedded) goes where that goes,
-    /// and one on a joint (pulled) is moved by Box2D's joint solver, which BEPU knows nothing of.
+    /// Whether a body is loose. One that is bolted down is part of the level, one that is put away or attached to something
+    /// (buckled, embedded) goes where that goes, and one on a joint (pulled) is moved by Box2D's joint solver, which BEPU
+    /// knows nothing of.
     /// </summary>
     private bool CanTake(EntityUid uid, PhysicsComponent physics, TransformComponent xform)
     {
         return physics.CanCollide
                && !xform.Anchored
                && (xform.ParentUid == xform.GridUid || xform.ParentUid == xform.MapUid)
-               && !(_jointQuery.TryComp(uid, out var joints) && joints.JointCount > 0)
+               && (!_jointQuery.TryComp(uid, out var joints) || joints.JointCount == 0 || OnlyPulls(uid, joints))
                && !_containers.IsEntityOrParentInContainer(uid);
+    }
+
+    /// <summary>
+    /// Whether the only joint a body is on is the one to what it pulls. One who pulls walks as they would without; the joint
+    /// still holds them back, since the velocity Box2D leaves them with is where BEPU starts from.
+    /// </summary>
+    private bool OnlyPulls(EntityUid uid, JointComponent joints)
+    {
+        return joints.JointCount == 1
+               && _pullerQuery.TryComp(uid, out var puller)
+               && _pullableQuery.TryComp(puller.Pulling, out var pulled)
+               && pulled.PullJointId != null
+               && joints.GetJoints.ContainsKey(pulled.PullJointId);
     }
 
     /// <summary>Whether BEPU moves a body on this side. A client moves only what it predicts.</summary>
@@ -546,6 +574,18 @@ public sealed partial class ZLPhysics3DController : VirtualController
             state.Layer |= fixture.CollisionLayer;
             state.Mask |= fixture.CollisionMask;
         }
+
+        state.CarryMask = state.Mask;
+        if (_standingQuery.TryComp(uid, out var standing) && standing.ChangedFixtures.Count > 0)
+            state.CarryMask |= StandingStateSystem.StandingCollisionLayer;
+
+        if (_climbingQuery.TryComp(uid, out var climbing))
+        {
+            foreach (var mask in climbing.DisabledFixtureMasks.Values)
+            {
+                state.CarryMask |= mask;
+            }
+        }
     }
 
     public override void UpdateAfterSolve(bool prediction, float frameTime)
@@ -591,7 +631,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
             state.Vertical = null;
             var rise = 0f;
             if (state.Dynamic && FallsHere(uid, state, out var height))
+            {
+                state.Gravity = height.GravityMultiplier;
                 rise = Math.Clamp(_levels.StepVelocity((uid, height), frameTime), -ZLSharedZLevelsSystem.ZVelocityLimit, ZLSharedZLevelsSystem.ZVelocityLimit);
+            }
 
             state.Given = new BepuMath.Vector3(velocity.X, velocity.Y, rise * ZLPhysics3DSystem.LevelHeight);
             state.Entity.LinearVelocity = state.Given;
@@ -668,6 +711,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
         // By how much it moved, so that a height a hit handler gave it stands.
         var moved = state.Entity.Position.Z - state.Height / 2f - state.Bottom;
 
+        // One that hangs at floor height over a hole would be on the level below if it were but a rounding error lower.
+        if (MathF.Abs(moved) < Rounding)
+            moved = 0f;
+
         // The ground puts the lowest of a stack back each step after BEPU pressed it down, which BEPU knows nothing of, so
         // the ones on it would sink into it. They stay just deep enough to go on touching.
         if (supported && state.Supporter != null)
@@ -676,7 +723,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         var local = height.LocalPosition + moved / ZLPhysics3DSystem.LevelHeight;
 
         var velocity = (supported || hitCeiling ? state.Given.Z : rise) / ZLPhysics3DSystem.LevelHeight;
-        return new ZLVerticalResult(velocity, local, supported, hitCeiling);
+        return new ZLVerticalResult(velocity, local, supported, hitCeiling, state.Gravity);
     }
 
     /// <summary>

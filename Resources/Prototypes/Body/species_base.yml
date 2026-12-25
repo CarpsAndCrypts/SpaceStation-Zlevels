@@ -17,6 +17,8 @@
   id: BaseSpeciesMobNoCrawl
   save: false
   components:
+  - type: ZLPhysicsBody3D # SpaceStation-Zlevels: moved by the 3D physics
+    height: 1.2
   - type: DamageVisuals
     thresholds: [ 10, 20, 30, 50, 70, 100 ]
     targetLayers:

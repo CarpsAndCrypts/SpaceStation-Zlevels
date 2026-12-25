@@ -15,7 +15,10 @@ namespace Content.Shared.ZL.Physics3D;
 /// <param name="Height">Its new height on its level, 0 to 1.</param>
 /// <param name="Supported">It stands on something, which need not be its level's floor.</param>
 /// <param name="HitCeiling">Its top met something.</param>
-public readonly record struct ZLVerticalResult(float Velocity, float Height, bool Supported, bool HitCeiling);
+/// <param name="Gravity">
+/// The gravity multiplier it was worked out with. That can change in the middle of a step, as the body comes over a hole.
+/// </param>
+public readonly record struct ZLVerticalResult(float Velocity, float Height, bool Supported, bool HitCeiling, float Gravity);
 
 /// <summary>One 3D body's BEPU entity and what was carried over from the last tick. Never networked.</summary>
 public sealed class ZLBody3DState
@@ -51,6 +54,12 @@ public sealed class ZLBody3DState
     public int Layer;
     public int Mask;
     public bool Hard;
+
+    /// <summary>
+    /// The same with the bits lying down and climbing take off a body. Those let it go under or into a table; one that is
+    /// on a table already must not sink into it.
+    /// </summary>
+    public int CarryMask;
     public BodyType BodyType;
 
     /// <summary>The bits over all its fixtures, as <c>PhysicsComponent</c> has them, to notice a change.</summary>
@@ -72,6 +81,9 @@ public sealed class ZLBody3DState
 
     /// <summary>What this step did to the body's height, until vertical physics takes it.</summary>
     public ZLVerticalResult? Vertical;
+
+    /// <summary>The gravity multiplier this step was made with.</summary>
+    public float Gravity;
 
     /// <summary>The 3D body it stands on and where that was on its own parent, to notice it leave.</summary>
     public EntityUid? Supporter;

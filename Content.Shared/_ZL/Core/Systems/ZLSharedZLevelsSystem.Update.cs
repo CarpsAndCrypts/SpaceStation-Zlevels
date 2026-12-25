@@ -96,8 +96,11 @@ public abstract partial class ZLSharedZLevelsSystem
         var oldVelocity = zPhysicsComponent.Velocity;
         var oldHeight = zPhysicsComponent.LocalPosition;
 
-        // SpaceStation-Zlevels: a 3D body has been moved by BEPU already. What follows is the same for both.
-        if (_physics3D.TryGetVertical(entity, out var vertical))
+        // SpaceStation-Zlevels: a 3D body has been moved by BEPU already. What follows is the same for both. Not if its gravity
+        // has changed since: a mob that hangs over the hole it has just come to would be a little below its floor.
+        if (_physics3D.TryGetVertical(entity, out var vertical) && vertical.Gravity != zPhysicsComponent.GravityMultiplier)
+            vertical = default;
+        else if (vertical != default)
         {
             zPhysicsComponent.Velocity = vertical.Velocity;
             zPhysicsComponent.LocalPosition = vertical.Height;
