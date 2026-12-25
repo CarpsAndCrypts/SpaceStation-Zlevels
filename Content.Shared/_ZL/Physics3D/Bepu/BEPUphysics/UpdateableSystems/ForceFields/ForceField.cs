@@ -4,19 +4,19 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.Entities;
-using BEPUutilities;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.UpdateableSystems.ForceFields
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems.ForceFields
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     /// <summary>
     /// Superclass of objects which apply forces to entities in some field.
     /// </summary>

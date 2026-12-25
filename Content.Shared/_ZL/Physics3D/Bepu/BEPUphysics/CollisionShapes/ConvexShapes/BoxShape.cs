@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
 
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.CollisionShapes.ConvexShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Convex shape with width, length, and height.
     ///</summary>

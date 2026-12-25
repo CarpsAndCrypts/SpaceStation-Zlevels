@@ -3,18 +3,18 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.DataStructures;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
     using System;
-    using BEPUphysics.DataStructures;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
     ///<summary>
     /// The shape information used by a StaticGroup.
     /// Unlike most shapes, a StaticGroupShape cannot be shared between multiple StaticGroups;

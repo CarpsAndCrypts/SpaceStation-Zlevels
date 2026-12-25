@@ -6,19 +6,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
 
-namespace BEPUphysics.BroadPhaseEntries.Events
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.Events
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
     /// <summary>
     /// Manages triggers for events in an EntryEventManager.
     /// </summary>

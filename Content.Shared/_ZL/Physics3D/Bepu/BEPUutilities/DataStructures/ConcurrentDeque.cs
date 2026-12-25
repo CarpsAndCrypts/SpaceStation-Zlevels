@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUutilities.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 {
     using System;
     /// <summary>

@@ -2,13 +2,13 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.CollisionTests.CollisionAlgorithms;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUphysics.CollisionTests.Manifolds
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds
 {
-    using BEPUphysics.CollisionTests.CollisionAlgorithms;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     ///<summary>
     /// Manages persistent contacts between a static mesh and a convex.
     ///</summary>
@@ -16,7 +16,7 @@ namespace BEPUphysics.CollisionTests.Manifolds
     {
 
 
-        static LockingResourcePool<TriangleConvexPairTester> testerPool = new LockingResourcePool<TriangleConvexPairTester>();
+        static LockingResourcePool<TriangleConvexPairTester> testerPool = new LockingResourcePool<TriangleConvexPairTester>(() => new TriangleConvexPairTester());
         protected override void GiveBackTester(TrianglePairTester tester)
         {
             testerPool.GiveBack((TriangleConvexPairTester)tester);

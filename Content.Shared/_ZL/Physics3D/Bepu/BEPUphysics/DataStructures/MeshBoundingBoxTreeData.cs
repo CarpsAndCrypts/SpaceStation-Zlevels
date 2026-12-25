@@ -4,10 +4,10 @@
 #pragma warning disable
 
 
-using BEPUutilities;
-namespace BEPUphysics.DataStructures
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Superclass of the data used to create triangle mesh bounding box trees.
     ///</summary>

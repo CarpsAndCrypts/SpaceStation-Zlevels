@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
     ///<summary>
     /// Handles a compound and group collision pair.
     ///</summary>

@@ -4,14 +4,14 @@
 #pragma warning disable
 using System;
 
-namespace BEPUutilities.ResourceManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
 {
     using System;
     /// <summary>
     /// Manages a cache of a type of resource.
     /// </summary>
     /// <typeparam name="T">Type of object to pool.</typeparam>
-    public abstract class ResourcePool<T> where T : class, new()
+    public abstract class ResourcePool<T> where T : class
     {
         /// <summary>
         /// Gets the number of resources in the pool.
@@ -26,6 +26,8 @@ namespace BEPUutilities.ResourceManagement
         /// This is only called once per object created for the resource pool.
         /// </summary>
         public Action<T> InstanceInitializer { get; set; }
+
+        protected Func<T> Factory;
 
         /// <summary>
         /// Gives an item back to the resource pool.
@@ -52,7 +54,7 @@ namespace BEPUutilities.ResourceManagement
         /// <returns>New resource.</returns>
         protected T CreateNewResource()
         {
-            var toReturn = new T();
+            var toReturn = Factory();
             if (InstanceInitializer != null)
                 InstanceInitializer(toReturn);
             return toReturn;

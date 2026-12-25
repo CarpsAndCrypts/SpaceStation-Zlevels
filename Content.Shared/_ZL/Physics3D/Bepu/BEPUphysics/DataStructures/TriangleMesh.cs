@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUutilities;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUphysics.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures
 {
     using System.Collections.Generic;
-    using BEPUutilities;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     ///<summary>
     /// Data structure containing triangle mesh data and its associated bounding box tree.
     ///</summary>

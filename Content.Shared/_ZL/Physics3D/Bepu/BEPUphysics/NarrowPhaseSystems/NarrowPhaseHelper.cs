@@ -3,24 +3,24 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.NarrowPhaseSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems
 {
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Contains the various factories that are used by default in the engine.
     /// </summary>
@@ -164,36 +164,36 @@ namespace BEPUphysics.NarrowPhaseSystems
         /// </summary>
         public Factories()
         {
-            factories.Add(BoxBox = new NarrowPhasePairFactory<BoxPairHandler>());
-            factories.Add(BoxSphere = new NarrowPhasePairFactory<BoxSpherePairHandler>());
-            factories.Add(SphereSphere = new NarrowPhasePairFactory<SpherePairHandler>());
-            factories.Add(ConvexConvex = new NarrowPhasePairFactory<GeneralConvexPairHandler>());
-            factories.Add(TriangleConvex = new NarrowPhasePairFactory<TriangleConvexPairHandler>());
-            factories.Add(CompoundConvex = new NarrowPhasePairFactory<CompoundConvexPairHandler>());
-            factories.Add(CompoundCompound = new NarrowPhasePairFactory<CompoundPairHandler>());
-            factories.Add(CompoundStaticMesh = new NarrowPhasePairFactory<CompoundStaticMeshPairHandler>());
-            factories.Add(CompoundTerrain = new NarrowPhasePairFactory<CompoundTerrainPairHandler>());
-            factories.Add(CompoundInstancedMesh = new NarrowPhasePairFactory<CompoundInstancedMeshPairHandler>());
-            factories.Add(CompoundMobileMesh = new NarrowPhasePairFactory<CompoundMobileMeshPairHandler>());
-            factories.Add(StaticMeshConvex = new NarrowPhasePairFactory<StaticMeshConvexPairHandler>());
-            factories.Add(StaticMeshSphere = new NarrowPhasePairFactory<StaticMeshSpherePairHandler>());
-            factories.Add(TerrainConvex = new NarrowPhasePairFactory<TerrainConvexPairHandler>());
-            factories.Add(TerrainSphere = new NarrowPhasePairFactory<TerrainSpherePairHandler>());
-            factories.Add(InstancedMeshConvex = new NarrowPhasePairFactory<InstancedMeshConvexPairHandler>());
-            factories.Add(InstancedMeshSphere = new NarrowPhasePairFactory<InstancedMeshSpherePairHandler>());
-            factories.Add(MobileMeshConvex = new NarrowPhasePairFactory<MobileMeshConvexPairHandler>());
-            factories.Add(MobileMeshSphere = new NarrowPhasePairFactory<MobileMeshSpherePairHandler>());
-            factories.Add(MobileMeshTriangle = new NarrowPhasePairFactory<MobileMeshTrianglePairHandler>());
-            factories.Add(MobileMeshStaticMesh = new NarrowPhasePairFactory<MobileMeshStaticMeshPairHandler>());
-            factories.Add(MobileMeshInstancedMesh = new NarrowPhasePairFactory<MobileMeshInstancedMeshPairHandler>());
-            factories.Add(MobileMeshTerrain = new NarrowPhasePairFactory<MobileMeshTerrainPairHandler>());
-            factories.Add(MobileMeshMobileMesh = new NarrowPhasePairFactory<MobileMeshMobileMeshPairHandler>());
-            factories.Add(StaticGroupConvex = new NarrowPhasePairFactory<StaticGroupConvexPairHandler>());
-            factories.Add(StaticGroupCompound = new NarrowPhasePairFactory<StaticGroupCompoundPairHandler>());
-            factories.Add(StaticGroupMobileMesh = new NarrowPhasePairFactory<StaticGroupMobileMeshPairHandler>());
-            factories.Add(DetectorVolumeConvex = new NarrowPhasePairFactory<DetectorVolumeConvexPairHandler>());
-            factories.Add(DetectorVolumeMobileMesh = new NarrowPhasePairFactory<DetectorVolumeMobileMeshPairHandler>());
-            factories.Add(DetectorVolumeCompound = new NarrowPhasePairFactory<DetectorVolumeCompoundPairHandler>());
+            factories.Add(BoxBox = new NarrowPhasePairFactory<BoxPairHandler>(() => new BoxPairHandler()));
+            factories.Add(BoxSphere = new NarrowPhasePairFactory<BoxSpherePairHandler>(() => new BoxSpherePairHandler()));
+            factories.Add(SphereSphere = new NarrowPhasePairFactory<SpherePairHandler>(() => new SpherePairHandler()));
+            factories.Add(ConvexConvex = new NarrowPhasePairFactory<GeneralConvexPairHandler>(() => new GeneralConvexPairHandler()));
+            factories.Add(TriangleConvex = new NarrowPhasePairFactory<TriangleConvexPairHandler>(() => new TriangleConvexPairHandler()));
+            factories.Add(CompoundConvex = new NarrowPhasePairFactory<CompoundConvexPairHandler>(() => new CompoundConvexPairHandler()));
+            factories.Add(CompoundCompound = new NarrowPhasePairFactory<CompoundPairHandler>(() => new CompoundPairHandler()));
+            factories.Add(CompoundStaticMesh = new NarrowPhasePairFactory<CompoundStaticMeshPairHandler>(() => new CompoundStaticMeshPairHandler()));
+            factories.Add(CompoundTerrain = new NarrowPhasePairFactory<CompoundTerrainPairHandler>(() => new CompoundTerrainPairHandler()));
+            factories.Add(CompoundInstancedMesh = new NarrowPhasePairFactory<CompoundInstancedMeshPairHandler>(() => new CompoundInstancedMeshPairHandler()));
+            factories.Add(CompoundMobileMesh = new NarrowPhasePairFactory<CompoundMobileMeshPairHandler>(() => new CompoundMobileMeshPairHandler()));
+            factories.Add(StaticMeshConvex = new NarrowPhasePairFactory<StaticMeshConvexPairHandler>(() => new StaticMeshConvexPairHandler()));
+            factories.Add(StaticMeshSphere = new NarrowPhasePairFactory<StaticMeshSpherePairHandler>(() => new StaticMeshSpherePairHandler()));
+            factories.Add(TerrainConvex = new NarrowPhasePairFactory<TerrainConvexPairHandler>(() => new TerrainConvexPairHandler()));
+            factories.Add(TerrainSphere = new NarrowPhasePairFactory<TerrainSpherePairHandler>(() => new TerrainSpherePairHandler()));
+            factories.Add(InstancedMeshConvex = new NarrowPhasePairFactory<InstancedMeshConvexPairHandler>(() => new InstancedMeshConvexPairHandler()));
+            factories.Add(InstancedMeshSphere = new NarrowPhasePairFactory<InstancedMeshSpherePairHandler>(() => new InstancedMeshSpherePairHandler()));
+            factories.Add(MobileMeshConvex = new NarrowPhasePairFactory<MobileMeshConvexPairHandler>(() => new MobileMeshConvexPairHandler()));
+            factories.Add(MobileMeshSphere = new NarrowPhasePairFactory<MobileMeshSpherePairHandler>(() => new MobileMeshSpherePairHandler()));
+            factories.Add(MobileMeshTriangle = new NarrowPhasePairFactory<MobileMeshTrianglePairHandler>(() => new MobileMeshTrianglePairHandler()));
+            factories.Add(MobileMeshStaticMesh = new NarrowPhasePairFactory<MobileMeshStaticMeshPairHandler>(() => new MobileMeshStaticMeshPairHandler()));
+            factories.Add(MobileMeshInstancedMesh = new NarrowPhasePairFactory<MobileMeshInstancedMeshPairHandler>(() => new MobileMeshInstancedMeshPairHandler()));
+            factories.Add(MobileMeshTerrain = new NarrowPhasePairFactory<MobileMeshTerrainPairHandler>(() => new MobileMeshTerrainPairHandler()));
+            factories.Add(MobileMeshMobileMesh = new NarrowPhasePairFactory<MobileMeshMobileMeshPairHandler>(() => new MobileMeshMobileMeshPairHandler()));
+            factories.Add(StaticGroupConvex = new NarrowPhasePairFactory<StaticGroupConvexPairHandler>(() => new StaticGroupConvexPairHandler()));
+            factories.Add(StaticGroupCompound = new NarrowPhasePairFactory<StaticGroupCompoundPairHandler>(() => new StaticGroupCompoundPairHandler()));
+            factories.Add(StaticGroupMobileMesh = new NarrowPhasePairFactory<StaticGroupMobileMeshPairHandler>(() => new StaticGroupMobileMeshPairHandler()));
+            factories.Add(DetectorVolumeConvex = new NarrowPhasePairFactory<DetectorVolumeConvexPairHandler>(() => new DetectorVolumeConvexPairHandler()));
+            factories.Add(DetectorVolumeMobileMesh = new NarrowPhasePairFactory<DetectorVolumeMobileMeshPairHandler>(() => new DetectorVolumeMobileMeshPairHandler()));
+            factories.Add(DetectorVolumeCompound = new NarrowPhasePairFactory<DetectorVolumeCompoundPairHandler>(() => new DetectorVolumeCompoundPairHandler()));
         }
 
 

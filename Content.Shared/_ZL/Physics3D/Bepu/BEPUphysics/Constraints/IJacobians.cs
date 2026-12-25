@@ -2,12 +2,12 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Constraints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Denotes a class that uses a single linear jacobian axis.
     /// </summary>

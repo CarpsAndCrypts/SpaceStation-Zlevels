@@ -4,17 +4,17 @@
 #pragma warning disable
 using System;
 using System.Diagnostics;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 using System.Collections.Generic;
 #if FORCEINLINE
 using System.Runtime.CompilerServices;
 #endif
 
-namespace BEPUutilities.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 {
     using System;
     using System.Diagnostics;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     using System.Collections.Generic;
     using System.Runtime.CompilerServices;
     /// <summary>
@@ -371,17 +371,21 @@ namespace BEPUutilities.DataStructures
 #endif
         }
 
-        [Conditional("DEBUG")]
         void ValidateIndex(int index)
         {
+#if DEBUG
             Debug.Assert(index >= 0 && index < Count, "Index must be nonnegative and less than the number of elements in the queue.");
+        
+#endif
         }
 
 
-        [Conditional("DEBUG")]
         private void Validate()
         {
+#if DEBUG
             Debug.Assert(pool != null, "Should not use a default-constructed or disposed QuickQueue.");
+        
+#endif
         }
 
         public Enumerator GetEnumerator()

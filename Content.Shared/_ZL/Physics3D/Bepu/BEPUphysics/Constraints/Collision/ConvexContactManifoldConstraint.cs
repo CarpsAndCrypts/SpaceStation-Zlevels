@@ -2,17 +2,17 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
 using System.Collections.Generic;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Constraints.Collision
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision
 {
-    using BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
     using System.Collections.Generic;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// Contact manifold constraint that is used by manifolds whose normals are assumed to be
     /// essentially the same.  This assumption can only be maintained between two convex objects.

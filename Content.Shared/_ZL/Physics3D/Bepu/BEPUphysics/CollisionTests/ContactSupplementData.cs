@@ -4,10 +4,10 @@
 #pragma warning disable
 
 
-using BEPUutilities;
-namespace BEPUphysics.CollisionTests
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Extra data associated with a contact point used to refresh contacts each frame.
     ///</summary>

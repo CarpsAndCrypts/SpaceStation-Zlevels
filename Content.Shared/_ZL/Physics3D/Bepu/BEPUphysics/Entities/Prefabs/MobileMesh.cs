@@ -4,24 +4,24 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
 
-using BEPUutilities.DataStructures;
-using BEPUphysics.CollisionShapes;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 using System.Collections.ObjectModel;
-using BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
 
-namespace BEPUphysics.Entities.Prefabs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.CollisionShapes;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     using System.Collections.ObjectModel;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
     /// <summary>
     /// Acts as a grouping of multiple other objects.  Can be used to form physically simulated concave shapes.
     /// </summary>

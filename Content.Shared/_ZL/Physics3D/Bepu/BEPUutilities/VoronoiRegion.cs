@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace BEPUphysics.CollisionTests
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests
 {
     using System;
     using System.Collections.Generic;

@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
  
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Constraints.TwoEntity.Joints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Prevents the connected entities from twisting relative to each other.
     /// Acts like the angular part of a universal joint.

@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics
 {
     using System;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     ///<summary>
     /// Superclass of processing systems which can use multiple threads.
     ///</summary>

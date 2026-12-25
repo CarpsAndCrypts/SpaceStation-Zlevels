@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.CollisionTests;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
     using System;
-    using BEPUphysics.CollisionTests;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Contact and some associated data used by the convenience ContactCollection.
     ///</summary>

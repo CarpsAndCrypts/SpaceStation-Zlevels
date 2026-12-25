@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Constraints.TwoEntity.Joints;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Constraints.TwoEntity.JointLimits
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.JointLimits
 {
     using System;
-    using BEPUphysics.Constraints.TwoEntity.Joints;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Superclass of constraints which have a limited area of free movement.
     /// </summary>

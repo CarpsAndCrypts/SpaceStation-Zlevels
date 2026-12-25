@@ -3,13 +3,13 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Constraints.TwoEntity.Motors
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors
 {
     using System;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Defines the behavior style of a motor.
     /// </summary>

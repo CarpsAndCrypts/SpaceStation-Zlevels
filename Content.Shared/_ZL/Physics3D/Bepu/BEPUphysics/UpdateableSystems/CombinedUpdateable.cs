@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUphysics.Constraints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
 
-namespace BEPUphysics.UpdateableSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems
 {
     using System.Collections.Generic;
-    using BEPUphysics.Constraints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
     ///<summary>
     /// A class which is both a space updateable and a Solver Updateable.
     ///</summary>

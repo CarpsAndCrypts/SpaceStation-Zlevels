@@ -4,14 +4,14 @@
 #pragma warning disable
 using System;
 using System.Threading;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 using System.Collections.ObjectModel;
 
-namespace BEPUphysics.DeactivationManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement
 {
     using System;
     using System.Threading;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     using System.Collections.ObjectModel;
     ///<summary>
     /// A collection of simulation island members bound together with connections.

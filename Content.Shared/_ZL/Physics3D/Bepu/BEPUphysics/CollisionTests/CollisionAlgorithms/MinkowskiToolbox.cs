@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.CollisionTests.CollisionAlgorithms
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms
 {
     using System;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Helper class that supports other systems using minkowski space operations.
     ///</summary>

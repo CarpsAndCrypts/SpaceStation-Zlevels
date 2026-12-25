@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUutilities;
-using BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
  
 
-namespace BEPUphysics.BroadPhaseSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems
 {
     using System.Collections.Generic;
-    using BEPUutilities;
-    using BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
     ///<summary>
     /// Defines a system that accelerates bounding volume and ray cast queries.
     ///</summary>

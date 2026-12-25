@@ -6,15 +6,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
 
-namespace BEPUphysics.BroadPhaseSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
     public class BruteForce : BroadPhase
     {
         public List<BroadPhaseEntry> entries = new List<BroadPhaseEntry>();

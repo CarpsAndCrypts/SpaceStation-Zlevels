@@ -4,12 +4,12 @@
 #pragma warning disable
  
 using System;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.EntityStateManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement
 {
     using System;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// State describing the position, orientation, and velocity of an entity.
     ///</summary>

@@ -3,16 +3,16 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.CollisionTests.CollisionAlgorithms;
-using BEPUutilities;
-using BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
 
-namespace BEPUphysics.CollisionShapes.ConvexShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes
 {
     using System;
-    using BEPUphysics.CollisionTests.CollisionAlgorithms;
-    using BEPUutilities;
-    using BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
     ///<summary>
     /// Superclass of convex collision shapes.
     ///</summary>

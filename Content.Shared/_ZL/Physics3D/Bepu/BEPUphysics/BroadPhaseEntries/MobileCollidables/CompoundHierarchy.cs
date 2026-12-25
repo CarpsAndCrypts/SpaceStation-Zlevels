@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
 
-namespace BEPUphysics.BroadPhaseEntries.MobileCollidables
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables
 {
     using System;
-    using BEPUphysics.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
     ///<summary>
     /// Hierarchy of children used to accelerate queries and tests for compound collidables.
     ///</summary>

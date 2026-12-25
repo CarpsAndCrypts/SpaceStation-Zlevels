@@ -6,15 +6,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     public struct EntityShapeVolumeDescription
     {
         public Matrix3x3 VolumeDistribution;

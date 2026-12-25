@@ -4,18 +4,18 @@
 #pragma warning disable
 using System;
 using System.Runtime.InteropServices;
-using BEPUutilities.DataStructures;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-using BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
 
-namespace BEPUphysics.CollisionTests.CollisionAlgorithms
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms
 {
     using System;
     using System.Runtime.InteropServices;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
     /// <summary>
     /// Stores basic data used by some collision systems.
     /// </summary>

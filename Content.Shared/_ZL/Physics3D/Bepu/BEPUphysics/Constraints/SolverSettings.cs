@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUphysics.Constraints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints
 {
     using System;
     /// <summary>

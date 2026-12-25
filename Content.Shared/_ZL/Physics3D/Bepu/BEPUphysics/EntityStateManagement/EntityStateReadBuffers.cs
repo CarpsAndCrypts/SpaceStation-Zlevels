@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.EntityStateManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     ///<summary>
     /// Manages the buffered states of entities.
     ///</summary>

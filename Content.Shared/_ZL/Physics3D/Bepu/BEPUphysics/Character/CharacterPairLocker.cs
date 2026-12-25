@@ -7,18 +7,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using BEPUphysics.Entities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Character
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
     using System.Threading;
-    using BEPUphysics.Entities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Provides safety for interacting with collision pairs which involve other characters.
     /// </summary>

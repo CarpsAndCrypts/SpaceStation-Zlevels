@@ -6,7 +6,7 @@
 
 
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     /// <summary>
     /// 2 row, 2 column matrix.

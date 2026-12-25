@@ -2,17 +2,17 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.Constraints.SolverGroups;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
 using System;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Constraints.Collision
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision
 {
-    using BEPUphysics.Constraints.SolverGroups;
-    using BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
     using System;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// Constraint group containing multiple contact manifold constraints.
     /// Used by some pairs which manage multiple sub-pairs.

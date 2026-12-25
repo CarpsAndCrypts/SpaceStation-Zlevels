@@ -2,15 +2,15 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
     ///<summary>
     /// Superclass of objects which handle a collision between two broad phase entries.
     ///</summary>

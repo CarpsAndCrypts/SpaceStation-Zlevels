@@ -4,27 +4,27 @@
 #pragma warning disable
 using System;
 using System.Diagnostics;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUphysics.CollisionTests;
-using BEPUphysics.Entities;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
 
-namespace BEPUphysics.Character
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
 {
     using System;
     using System.Diagnostics;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUphysics.CollisionTests;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
     /// <summary>
     /// Analyzes the contacts on the character's body to find supports.
     /// </summary>

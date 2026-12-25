@@ -4,10 +4,10 @@
 #pragma warning disable
 
 
-using BEPUutilities;
-namespace BEPUphysics.BroadPhaseSystems
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Requires that a class have a BoundingBox.
     ///</summary>

@@ -3,15 +3,15 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
 
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Constraints.TwoEntity.Motors
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Constrains anchors on two entities to move relative to each other on a line.
     /// </summary>

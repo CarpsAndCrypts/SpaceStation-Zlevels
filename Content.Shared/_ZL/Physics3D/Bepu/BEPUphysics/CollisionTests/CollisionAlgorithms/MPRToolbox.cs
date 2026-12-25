@@ -6,19 +6,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 using System.Diagnostics;
 
-namespace BEPUphysics.CollisionTests.CollisionAlgorithms
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     using System.Diagnostics;
     /// <summary>
     /// Contains a variety of queries and computation methods that make use of minkowski portal refinement.

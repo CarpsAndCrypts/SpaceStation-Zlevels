@@ -4,12 +4,12 @@
 #pragma warning disable
  
 using System;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.CollisionTests
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests
 {
     using System;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Contact data created by collision detection.
     ///</summary>

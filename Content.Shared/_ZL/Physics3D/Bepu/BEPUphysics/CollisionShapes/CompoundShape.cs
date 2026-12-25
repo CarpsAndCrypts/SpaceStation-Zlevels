@@ -4,17 +4,17 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// Contains a shape and its local transform relative to its owning compound shape.
     /// This is used to construct compound shapes.
@@ -246,7 +246,7 @@ namespace BEPUphysics.CollisionShapes
                 totalWeight += entries[i].Weight;
             }
             if (totalWeight <= 0)
-                throw new NotFiniteNumberException("Cannot compute distribution; the total weight of a compound shape must be positive.");
+                throw new InvalidOperationException("Cannot compute distribution; the total weight of a compound shape must be positive.");
             float totalWeightInverse = 1 / totalWeight;
             totalWeightInverse.Validate();
             center *= totalWeightInverse;

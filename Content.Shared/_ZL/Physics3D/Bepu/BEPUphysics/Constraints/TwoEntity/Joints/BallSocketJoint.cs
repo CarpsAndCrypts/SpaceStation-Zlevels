@@ -3,16 +3,16 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 using System.Diagnostics;
 
-namespace BEPUphysics.Constraints.TwoEntity.Joints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     using System.Diagnostics;
     /// <summary>
     /// Connects two entities with a spherical joint.  Acts like an unrestricted shoulder joint.

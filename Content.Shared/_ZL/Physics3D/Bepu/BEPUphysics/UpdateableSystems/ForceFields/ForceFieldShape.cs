@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUphysics.Entities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.UpdateableSystems.ForceFields
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems.ForceFields
 {
     using System.Collections.Generic;
-    using BEPUphysics.Entities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Superclass of force field shapes that test whether or not entities are affected by a forcefield.
     /// </summary>

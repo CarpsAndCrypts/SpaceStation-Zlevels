@@ -5,7 +5,7 @@
 using System.Collections;
 using System.Collections.Generic;
 
-namespace BEPUphysics.Paths
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
     using System.Collections;
     using System.Collections.Generic;

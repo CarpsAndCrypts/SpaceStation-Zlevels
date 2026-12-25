@@ -3,17 +3,17 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUutilities.ResourceManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
 {
     using System;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Uses a spinlock to safely access resources.
     /// </summary>
     /// <typeparam name="T">Type of object to store in the pool.</typeparam>
-    public class LockingResourcePool<T> : ResourcePool<T> where T : class, new()
+    public class LockingResourcePool<T> : ResourcePool<T> where T : class
     {
         private readonly ConcurrentDeque<T> stack;
 
@@ -22,8 +22,9 @@ namespace BEPUutilities.ResourceManagement
         /// </summary>
         /// <param name="initialResourceCount">Number of resources to include in the pool by default.</param>
         /// <param name="initializer">Function to initialize new instances in the resource pool with.</param>
-        public LockingResourcePool(int initialResourceCount, Action<T> initializer)
+        public LockingResourcePool(Func<T> factory, int initialResourceCount, Action<T> initializer)
         {
+            Factory = factory;
             InstanceInitializer = initializer;
             stack = new ConcurrentDeque<T>(initialResourceCount);
             Initialize(initialResourceCount);
@@ -33,16 +34,16 @@ namespace BEPUutilities.ResourceManagement
         /// Constructs a new thread-unsafe resource pool.
         /// </summary>
         /// <param name="initialResourceCount">Number of resources to include in the pool by default.</param>
-        public LockingResourcePool(int initialResourceCount)
-            : this(initialResourceCount, null)
+        public LockingResourcePool(Func<T> factory, int initialResourceCount)
+            : this(factory, initialResourceCount, null)
         {
         }
 
         /// <summary>
         /// Constructs a new thread-unsafe resource pool.
         /// </summary>
-        public LockingResourcePool()
-            : this(10)
+        public LockingResourcePool(Func<T> factory)
+            : this(factory, 10)
         {
         }
 

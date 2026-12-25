@@ -3,39 +3,39 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUphysics.DeactivationManagement;
-using BEPUphysics.EntityStateManagement;
-using BEPUphysics.OtherSpaceStages;
-using BEPUphysics.PositionUpdating;
-using BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
 
-using BEPUutilities;
-using BEPUphysics.Materials;
-using BEPUphysics.CollisionShapes;
-using BEPUphysics.CollisionRuleManagement;
-using MathChecker = BEPUutilities.MathChecker;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using MathChecker = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.MathChecker;
 
-namespace BEPUphysics.Entities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUphysics.DeactivationManagement;
-    using BEPUphysics.EntityStateManagement;
-    using BEPUphysics.OtherSpaceStages;
-    using BEPUphysics.PositionUpdating;
-    using BEPUphysics.Settings;
-    using BEPUutilities;
-    using BEPUphysics.Materials;
-    using BEPUphysics.CollisionShapes;
-    using BEPUphysics.CollisionRuleManagement;
-    using MathChecker = BEPUutilities.MathChecker;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using MathChecker = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.MathChecker;
     ///<summary>
     /// Superclass of movable rigid bodies.  Contains information for
     /// both dynamic and kinematic simulation.

@@ -2,13 +2,13 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.Constraints;
-using BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
-    using BEPUphysics.Constraints;
-    using BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
     ///<summary>
     /// Defines a pair handler which can have children.
     ///</summary>

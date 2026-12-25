@@ -4,13 +4,13 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.DeactivationManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement
 {
     using System;
     using System.Collections.Generic;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Read only list containing the simulation island members associated with a simulation island connection.
     /// </summary>

@@ -4,27 +4,27 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.Constraints;
-using BEPUphysics.Constraints.Collision;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.CollisionTests;
-using BEPUphysics.Materials;
-using BEPUphysics.Settings;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.Constraints;
-    using BEPUphysics.Constraints.Collision;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.CollisionTests;
-    using BEPUphysics.Materials;
-    using BEPUphysics.Settings;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// Superclass of pairs which manage multiple sub-collidable pairs.
     ///</summary>

@@ -4,10 +4,10 @@
 #pragma warning disable
 
 
-using BEPUutilities;
-namespace BEPUphysics.Constraints
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Implemented by solver updateables which have a one dimensional impulse.
     /// </summary>

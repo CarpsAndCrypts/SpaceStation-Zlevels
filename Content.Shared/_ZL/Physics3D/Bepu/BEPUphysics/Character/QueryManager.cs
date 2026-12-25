@@ -3,28 +3,28 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.Entities;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
-using BEPUphysics.NarrowPhaseSystems;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.Settings;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
 
-namespace BEPUphysics.Character
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.NarrowPhaseSystems;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.Settings;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
     /// <summary>
     /// Helps a character identify supports by finding contacts and ray cast intersections with its immediate surroundings.
     /// </summary>

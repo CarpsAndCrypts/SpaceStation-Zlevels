@@ -2,29 +2,29 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.Entities;
-using BEPUphysics.Constraints.Collision;
-using BEPUphysics.CollisionTests.Manifolds;
-using BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
 using System;
-using BEPUphysics.Constraints.SolverGroups;
-using BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.Entities;
-    using BEPUphysics.Constraints.Collision;
-    using BEPUphysics.CollisionTests.Manifolds;
-    using BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
     using System;
-    using BEPUphysics.Constraints.SolverGroups;
-    using BEPUphysics.Materials;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
     ///<summary>
     /// Superclass of pairs between collidables that generate contact points.
     ///</summary>

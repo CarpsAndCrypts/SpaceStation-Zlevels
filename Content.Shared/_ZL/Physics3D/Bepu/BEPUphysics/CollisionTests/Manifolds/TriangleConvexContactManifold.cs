@@ -3,26 +3,26 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.CollisionTests.CollisionAlgorithms;
-using BEPUutilities.ResourceManagement;
-using BEPUphysics.Settings;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.CollisionTests.Manifolds
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.CollisionTests.CollisionAlgorithms;
-    using BEPUutilities.ResourceManagement;
-    using BEPUphysics.Settings;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// Manages persistent contacts between a triangle and convex.
     ///</summary>
@@ -75,7 +75,7 @@ namespace BEPUphysics.CollisionTests.Manifolds
         public TriangleConvexContactManifold()
         {
             contacts = new RawList<Contact>(4);
-            unusedContacts = new UnsafeResourcePool<Contact>(4);
+            unusedContacts = new UnsafeResourcePool<Contact>(() => new Contact(), 4);
             contactIndicesToRemove = new RawList<int>(4);
             pairTester = new TriangleConvexPairTester();
         }

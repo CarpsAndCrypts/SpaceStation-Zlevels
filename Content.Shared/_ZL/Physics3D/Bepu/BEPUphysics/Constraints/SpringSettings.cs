@@ -3,13 +3,13 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Constraints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints
 {
     using System;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Contains the error reduction factor and softness of a constraint.
     /// These can be used to make the same behaviors as the stiffness and damping constants,

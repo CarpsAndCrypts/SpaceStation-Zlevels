@@ -4,14 +4,14 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Paths
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
     using System;
     using System.Collections.Generic;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     internal struct SpeedControlledCurveSample
     {
         public double Wrapped;

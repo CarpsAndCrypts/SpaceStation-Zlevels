@@ -3,35 +3,35 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.CollisionTests;
-using BEPUphysics.CollisionTests.CollisionAlgorithms.GJK;
-using BEPUphysics.Constraints.Collision;
-using BEPUphysics.PositionUpdating;
-using BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms.GJK;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
 
-using BEPUphysics.CollisionTests.CollisionAlgorithms;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUphysics.CollisionTests.Manifolds;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.CollisionTests;
-    using BEPUphysics.CollisionTests.CollisionAlgorithms.GJK;
-    using BEPUphysics.Constraints.Collision;
-    using BEPUphysics.PositionUpdating;
-    using BEPUphysics.Settings;
-    using BEPUphysics.CollisionTests.CollisionAlgorithms;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUphysics.CollisionTests.Manifolds;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms.GJK;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Handles a sphere-sphere collision pair.
     ///</summary>

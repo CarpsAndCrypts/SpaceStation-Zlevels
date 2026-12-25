@@ -2,21 +2,21 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.Entities;
-using BEPUphysics.CollisionTests;
-using BEPUphysics.Settings;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 using System;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Constraints.Collision
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision
 {
-    using BEPUphysics.Entities;
-    using BEPUphysics.CollisionTests;
-    using BEPUphysics.Settings;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     using System;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Computes the forces necessary to keep two entities from going through each other at a contact point.
     /// </summary>

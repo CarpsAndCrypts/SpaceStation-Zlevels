@@ -4,7 +4,7 @@
 #pragma warning disable
 using System.Collections.Generic;
 
-namespace BEPUphysics.UpdateableSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems
 {
     using System.Collections.Generic;
     ///<summary>

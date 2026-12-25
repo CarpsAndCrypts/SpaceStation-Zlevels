@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System.Threading;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.DeactivationManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement
 {
     using System.Threading;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     
     /// <summary>
     /// Connects simulation island members together.

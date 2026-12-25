@@ -2,23 +2,23 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.PositionUpdating;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
 using System;
-using BEPUutilities;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
-using BEPUphysics.Entities;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
 
-namespace BEPUphysics.Settings
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings
 {
-    using BEPUphysics.PositionUpdating;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
     using System;
-    using BEPUutilities;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
-    using BEPUphysics.Entities;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
     ///<summary>
     /// Contains global settings about motion updating.
     ///</summary>

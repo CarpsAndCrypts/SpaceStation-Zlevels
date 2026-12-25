@@ -2,7 +2,7 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-namespace BEPUphysics.BroadPhaseEntries.MobileCollidables
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables
 {
     //This is implemented by anything which wants the engine to update its bounding box every frame (so long as it is 'active').
     ///<summary>

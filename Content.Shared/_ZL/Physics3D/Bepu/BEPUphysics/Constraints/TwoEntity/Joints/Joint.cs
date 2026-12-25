@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUphysics.Constraints.TwoEntity.Joints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints
 {
     using System;
     /// <summary>

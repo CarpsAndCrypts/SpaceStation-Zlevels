@@ -6,17 +6,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.OtherSpaceStages;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
 
-namespace BEPUphysics.BroadPhaseEntries.Events
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.Events
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.OtherSpaceStages;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
     /// <summary>
     /// Event manager for use with the CompoundCollidable.
     /// It's possible to use the ContactEventManager directly with a compound,

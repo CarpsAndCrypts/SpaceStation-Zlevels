@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     using System;
     using System.Collections.Generic;

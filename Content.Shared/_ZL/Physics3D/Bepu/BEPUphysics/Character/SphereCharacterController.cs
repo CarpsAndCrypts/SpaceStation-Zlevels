@@ -5,29 +5,29 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.Entities.Prefabs;
-using BEPUphysics.UpdateableSystems;
-using BEPUutilities;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
-using BEPUphysics.Materials;
-using BEPUphysics.PositionUpdating;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
 using System.Threading;
 
-namespace BEPUphysics.Character
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
 {
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.Entities.Prefabs;
-    using BEPUphysics.UpdateableSystems;
-    using BEPUutilities;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
-    using BEPUphysics.Materials;
-    using BEPUphysics.PositionUpdating;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating;
     using System.Threading;
     /// <summary>
     /// Gives a physical object simple and cheap FPS-like control.

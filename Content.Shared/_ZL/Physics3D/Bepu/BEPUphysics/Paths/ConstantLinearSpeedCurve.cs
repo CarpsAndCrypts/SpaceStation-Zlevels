@@ -4,10 +4,10 @@
 #pragma warning disable
 
 
-using BEPUutilities;
-namespace BEPUphysics.Paths
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Wrapper around a 3d position curve that specifies a specific velocity at which to travel.
     /// </summary>

@@ -4,13 +4,13 @@
 #pragma warning disable
 using System.Collections.Generic;
 using System.Globalization;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures
 {
     using System.Collections.Generic;
     using System.Globalization;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Acceleration structure of triangles surrounded by axis aligned bounding boxes, supporting various speedy queries.
     ///</summary>

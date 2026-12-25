@@ -3,19 +3,19 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Constraints;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
  
-using BEPUphysics.Materials;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Vehicle
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Vehicle
 {
     using System;
-    using BEPUphysics.Constraints;
-    using BEPUphysics.Entities;
-    using BEPUphysics.Materials;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Attempts to resist sliding motion of a vehicle.
     /// </summary>

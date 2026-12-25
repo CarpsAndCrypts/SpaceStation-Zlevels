@@ -3,18 +3,18 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUphysics.Constraints.SolverGroups;
-using BEPUphysics.DeactivationManagement;
-using BEPUphysics.Entities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Constraints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints
 {
     using System.Collections.Generic;
-    using BEPUphysics.Constraints.SolverGroups;
-    using BEPUphysics.DeactivationManagement;
-    using BEPUphysics.Entities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Superclass of objects types which require solving by the velocity solver.
     /// These are updated within the internal iterative solver when owned by a space.

@@ -4,13 +4,13 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.UpdateableSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems
 {
     using System;
     using System.Collections.Generic;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
     ///<summary>
     /// Superclass of updateable managers.

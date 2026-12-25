@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Constraints.SolverGroups
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Superclass of constraints that are composed of multiple subconstraints.
     /// </summary>

@@ -2,7 +2,7 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-namespace BEPUphysics.Constraints.TwoEntity.Motors
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors
 {
     /// <summary>
     /// Superclass of constraints which do work and change the velocity of connected entities, but have no specific position target.

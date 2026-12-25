@@ -3,18 +3,18 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.CollisionShapes;
-using BEPUphysics.Materials;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.OtherSpaceStages;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
 
-namespace BEPUphysics.BroadPhaseEntries
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries
 {
     using System;
-    using BEPUphysics.CollisionShapes;
-    using BEPUphysics.Materials;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.OtherSpaceStages;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
     ///<summary>
     /// Superclass of static collidable objects which can be added directly to a space.  Static objects cannot move.
     ///</summary>

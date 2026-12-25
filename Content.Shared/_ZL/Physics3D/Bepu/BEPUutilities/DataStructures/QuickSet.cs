@@ -5,17 +5,17 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 #if FORCEINLINE
 using System.Runtime.CompilerServices;
 #endif
 
-namespace BEPUutilities.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 {
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     using System.Runtime.CompilerServices;
     /// <summary>
     /// Container supporting constant time adds and removes while preserving fast iteration times.
@@ -401,10 +401,12 @@ namespace BEPUutilities.DataStructures
             }
         }
 
-        [Conditional("DEBUG")]
         private void Validate()
         {
+#if DEBUG
             Debug.Assert(table != null, "The QuickSet must have its internal buffers and pools available; default-constructed or disposed QuickSets should not be used.");
+        
+#endif
         }
 
         /// <summary>

@@ -4,23 +4,23 @@
 #pragma warning disable
 using System;
 using System.Diagnostics;
-using BEPUphysics.Constraints;
-using BEPUphysics.Entities;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
 
-namespace BEPUphysics.Character
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Character
 {
     using System;
     using System.Diagnostics;
-    using BEPUphysics.Constraints;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
     /// <summary>
     /// Keeps a character glued to the ground, if possible.
     /// </summary>

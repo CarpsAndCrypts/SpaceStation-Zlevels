@@ -4,15 +4,15 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseSystems;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseSystems;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Acceleration structure of objects surrounded by axis aligned bounding boxes, supporting various speedy queries.
     ///</summary>

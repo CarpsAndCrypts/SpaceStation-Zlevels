@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
     using System;
     ///<summary>

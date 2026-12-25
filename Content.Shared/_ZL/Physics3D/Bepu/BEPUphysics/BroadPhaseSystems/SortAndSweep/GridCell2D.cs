@@ -2,11 +2,11 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.BroadPhaseSystems.SortAndSweep
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems.SortAndSweep
 {
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     class GridCell2D
     {
         internal RawList<Grid2DEntry> entries = new RawList<Grid2DEntry>();

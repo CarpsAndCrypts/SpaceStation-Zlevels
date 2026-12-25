@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities.DataStructures;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.PositionUpdating
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating
 {
     using System;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     ///<summary>
     /// Updates objects according to the position update mode.
     /// This allows continuous objects to avoid missing collisions.

@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BEPUphysics.OtherSpaceStages
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages
 {
     using System;
     using System.Collections.Generic;

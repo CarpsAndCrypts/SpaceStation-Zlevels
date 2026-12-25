@@ -3,21 +3,21 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Constraints.SingleEntity;
-using BEPUphysics.Constraints.TwoEntity.Motors;
-using BEPUphysics.Entities;
-using BEPUphysics.UpdateableSystems;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SingleEntity;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Paths.PathFollowing
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths.PathFollowing
 {
     using System;
-    using BEPUphysics.Constraints.SingleEntity;
-    using BEPUphysics.Constraints.TwoEntity.Motors;
-    using BEPUphysics.Entities;
-    using BEPUphysics.UpdateableSystems;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SingleEntity;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Changes the angular velocity of an entity to reach goal orientations.
     /// </summary>

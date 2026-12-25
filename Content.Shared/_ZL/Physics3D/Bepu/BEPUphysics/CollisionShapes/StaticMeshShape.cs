@@ -2,14 +2,14 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
-using BEPUphysics.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
-    using BEPUutilities;
-    using BEPUphysics.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
     ///<summary>
     /// The local space information needed by a StaticMesh.
     /// Since the hierarchy is in world space and owned by the StaticMesh collidable,

@@ -2,12 +2,12 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
 
-namespace BEPUphysics.Paths
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Wrapper around an orientation curve that specifies a specific velocity at which to travel.
     /// </summary>

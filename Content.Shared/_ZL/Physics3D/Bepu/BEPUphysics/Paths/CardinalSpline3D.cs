@@ -4,10 +4,10 @@
 #pragma warning disable
 
 
-using BEPUutilities;
-namespace BEPUphysics.Paths
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Cardinal spline implementation of the 3D hermite curve.  Uses a tension parameter to control
     /// the tightness of the curve.  When tension is zero, a cardinal spline acts like a Catmull-Rom spline.

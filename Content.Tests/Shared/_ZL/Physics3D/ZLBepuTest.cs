@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
-using BEPUphysics;
-using BEPUphysics.Entities.Prefabs;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 using NUnit.Framework;
 
 namespace Content.Tests.Shared.ZL.Physics3D;

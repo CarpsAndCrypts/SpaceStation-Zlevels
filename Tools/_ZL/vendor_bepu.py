@@ -79,6 +79,78 @@ def patch(files):
     replace(files, resources, r"UnsafeResourcePool<", "LockingResourcePool<")
 
 
+NAMESPACE = "Content.Shared.ZL.Physics3D.Bepu"
+
+
+def construct_without_activator(files):
+    """Hands each pool a factory. `new T()` compiles to System.Activator, which the sandbox forbids.
+
+    Dropping the new() constraints makes the compiler point at any construction site this misses.
+    """
+    base = "BEPUutilities/ResourceManagement/ResourcePool.cs"
+    replace(files, base, r"where T : class, new\(\)", "where T : class")
+    replace(files, base, r"var toReturn = new T\(\);", "var toReturn = Factory();")
+    replace(files, base, r"public Action<T> InstanceInitializer \{ get; set; \}",
+            "public Action<T> InstanceInitializer { get; set; }\n\n"
+            "        protected Func<T> Factory;")
+
+    for kind in ("Locking", "Unsafe"):
+        name = f"BEPUutilities/ResourceManagement/{kind}ResourcePool.cs"
+        ctor = rf"public {kind}ResourcePool\("
+        replace(files, name, r"where T : class, new\(\)", "where T : class")
+        replace(files, name, ctor + r"int initialResourceCount, Action<T> initializer\)\s*\{",
+                f"public {kind}ResourcePool(Func<T> factory, int initialResourceCount, Action<T> initializer)\n"
+                "        {\n            Factory = factory;")
+        replace(files, name, ctor + r"int initialResourceCount\)\s*: this\(initialResourceCount, null\)",
+                f"public {kind}ResourcePool(Func<T> factory, int initialResourceCount)\n"
+                "            : this(factory, initialResourceCount, null)")
+        replace(files, name, ctor + r"\)\s*: this\(10\)",
+                f"public {kind}ResourcePool(Func<T> factory)\n            : this(factory, 10)")
+
+    factory = "BEPUphysics/NarrowPhaseSystems/NarrowPhasePairFactory.cs"
+    replace(files, factory, r"where T : NarrowPhasePair, new\(\)", "where T : NarrowPhasePair")
+    replace(files, factory, r"LockingResourcePool<T> pool = new LockingResourcePool<T>\(\);",
+            "private readonly LockingResourcePool<T> pool;\n\n"
+            "        public NarrowPhasePairFactory(System.Func<T> factory)\n"
+            "        {\n            pool = new LockingResourcePool<T>(factory);\n        }\n")
+
+    def with_factory(match):
+        kind, item, count = match.groups()
+        rest = f", {count}" if count else ""
+        return f"new {kind}<{item}>(() => new {item}(){rest})"
+
+    construction = r"new (LockingResourcePool|UnsafeResourcePool|NarrowPhasePairFactory)<(?!T>)(.+?)>\((\d*)\)"
+    for name in files:
+        files[name] = re.sub(construction, with_factory, files[name])
+
+
+def gate_conditionals(text):
+    """Turns [Conditional("X")] methods into methods whose body is under #if X: the attribute is not whitelisted."""
+    attribute = re.compile(r"^[ \t]*\[Conditional\(\"(\w+)\"\)\][ \t]*\n", re.M)
+    while match := attribute.search(text):
+        text = text[:match.start()] + text[match.end():]
+        opening = text.index("{", match.start())
+        depth, end = 1, opening
+        while depth:
+            end += 1
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+        text = f"{text[:opening + 1]}\n#if {match[1]}{text[opening + 1:end]}\n#endif\n        {text[end:]}"
+    return text
+
+
+def replace_forbidden_types(files):
+    pair = "BEPUphysics/CollisionRuleManagement/CollisionGroupPair.cs"
+    replace(files, pair, r'new ArgumentNullException\("(group[AB])",\s*("[^"]*")\)', r'new ArgumentException(\2, "\1")')
+    for name, text in files.items():
+        text = re.sub(r"new (NotFiniteNumberException|ArithmeticException)\(", "new InvalidOperationException(", text)
+        files[name] = gate_conditionals(text)
+
+
+def move_to_content_namespace(text):
+    """The sandbox only allows types defined under Content namespaces."""
+    return re.sub(r"^([ \t]*(?:namespace|using(?: +\w+ *=)?) +)(BEPU)", rf"\g<1>{NAMESPACE}.\2", text, flags=re.M)
+
+
 def localise_usings(text):
     """Repeats a file's usings inside its namespaces.
 
@@ -118,7 +190,9 @@ def main():
                 files[name] = path.read_text(encoding="utf-8-sig", errors="strict")
 
     patch(files)
-    files = {name: localise_usings(text) for name, text in files.items()}
+    construct_without_activator(files)
+    replace_forbidden_types(files)
+    files = {name: move_to_content_namespace(localise_usings(text)) for name, text in files.items()}
     check(files)
 
     shutil.rmtree(DEST, ignore_errors=True)

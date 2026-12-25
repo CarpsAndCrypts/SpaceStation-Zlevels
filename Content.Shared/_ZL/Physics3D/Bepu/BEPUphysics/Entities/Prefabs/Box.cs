@@ -2,18 +2,18 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.EntityStateManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement;
  
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Entities.Prefabs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities.Prefabs
 {
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.EntityStateManagement;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Box-shaped object that can collide and move.  After making an entity, add it to a Space so that the engine can manage it.
     /// </summary>

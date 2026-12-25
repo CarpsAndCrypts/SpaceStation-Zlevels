@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUutilities.Threading
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading
 {
     using System;
 

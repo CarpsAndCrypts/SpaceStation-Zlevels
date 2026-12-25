@@ -3,16 +3,16 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUphysics.Constraints.TwoEntity;
-using BEPUphysics.DeactivationManagement;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Entities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities
 {
     using System.Collections.Generic;
-    using BEPUphysics.Constraints.TwoEntity;
-    using BEPUphysics.DeactivationManagement;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// Convenience collection for easily scanning the two entity constraints connected to an entity.
     ///</summary>

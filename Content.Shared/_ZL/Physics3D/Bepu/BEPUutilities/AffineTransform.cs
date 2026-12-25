@@ -4,7 +4,7 @@
 #pragma warning disable
 
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     ///<summary>
     /// A transformation composed of a linear transformation and a translation.

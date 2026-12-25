@@ -4,18 +4,18 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.CollisionTests.Manifolds;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
 
-using BEPUutilities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.CollisionTests.Manifolds;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     ///<summary>
     /// The local space data needed by a Terrain collidable.
     /// Contains the Heightmap and other information.

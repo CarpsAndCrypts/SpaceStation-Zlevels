@@ -4,15 +4,15 @@
 #pragma warning disable
 using System;
 using System.Diagnostics;
-using BEPUphysics.CollisionTests;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics
 {
     using System;
     using System.Diagnostics;
-    using BEPUphysics.CollisionTests;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Contains conditional extensions to check for bad values in various structures.
     /// </summary>
@@ -23,14 +23,16 @@ namespace BEPUphysics
         /// Checks the contact to see if it contains NaNs or infinities.  If it is, an exception is thrown.
         /// This is only run when the CHECKMATH symbol is defined.
         /// </summary>
-        [Conditional("CHECKMATH")]
         public static void Validate(this Contact contact)
         {
+#if CHECKMATH
             contact.Normal.Validate();
             if (contact.Normal.LengthSquared() < 0.9f)
-                throw new ArithmeticException("Invalid contact normal.");
+                throw new InvalidOperationException("Invalid contact normal.");
             contact.Position.Validate();
             contact.PenetrationDepth.Validate();
+        
+#endif
         }
 
 
@@ -38,12 +40,14 @@ namespace BEPUphysics
         /// Checks the contact to see if it contains NaNs or infinities.  If it is, an exception is thrown.
         /// This is only run when the CHECKMATH symbol is defined.
         /// </summary>
-        [Conditional("CHECKMATH")]
         public static void Validate(this ContactData contact)
         {
+#if CHECKMATH
             contact.Normal.Validate();
             contact.Position.Validate();
             contact.PenetrationDepth.Validate();
+        
+#endif
         }
 
     }

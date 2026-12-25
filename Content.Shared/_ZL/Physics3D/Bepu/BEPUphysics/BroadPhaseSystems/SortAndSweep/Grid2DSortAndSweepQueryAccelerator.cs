@@ -6,18 +6,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using BEPUutilities;
-using BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
  
 
-namespace BEPUphysics.BroadPhaseSystems.SortAndSweep
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems.SortAndSweep
 {
     using System;
     using System.Collections.Generic;
     using System.Linq;
     using System.Text;
-    using BEPUutilities;
-    using BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
     public class Grid2DSortAndSweepQueryAccelerator : IQueryAccelerator
     {
         Grid2DSortAndSweep owner;

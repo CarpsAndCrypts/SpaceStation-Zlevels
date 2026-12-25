@@ -4,15 +4,15 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUutilities.DataStructures;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     using System;
     using System.Collections.Generic;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     public static partial class ConvexHullHelper
     {
         /// <summary>
@@ -47,7 +47,7 @@ namespace BEPUutilities
         /// Contains and manufactures cell sets used by the redundant point remover.  To minimize memory usage, this can be cleared
         /// after using the RemoveRedundantPoints if it isn't going to be used again.
         /// </summary>
-        public static LockingResourcePool<HashSet<BlockedCell>> BlockedCellSets = new LockingResourcePool<HashSet<BlockedCell>>();
+        public static LockingResourcePool<HashSet<BlockedCell>> BlockedCellSets = new LockingResourcePool<HashSet<BlockedCell>>(() => new HashSet<BlockedCell>());
 
         /// <summary>
         /// Removes redundant points.  Two points are redundant if they occupy the same hash grid cell of size 0.001.

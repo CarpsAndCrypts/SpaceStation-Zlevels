@@ -4,17 +4,17 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.Entities;
-using BEPUutilities.DataStructures;
-using BEPUphysics.UpdateableSystems;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems;
 
-namespace BEPUphysics.Vehicle
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Vehicle
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.Entities;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.UpdateableSystems;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.UpdateableSystems;
     /// <summary>
     /// Simulates wheeled vehicles using a variety of constraints and shape casts.
     /// </summary>

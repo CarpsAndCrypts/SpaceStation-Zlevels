@@ -3,11 +3,11 @@
 #nullable disable
 #pragma warning disable
  
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.EntityStateManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Acts as an entity's view into the buffered states system.
     /// Buffered states are updated each frame and contain the latest known states.

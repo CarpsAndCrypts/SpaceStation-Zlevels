@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace BEPUphysics.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures
 {
     using System;
     using System.Collections.Generic;

@@ -3,18 +3,18 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.DeactivationManagement;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.Constraints
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints
 {
     using System;
-    using BEPUphysics.DeactivationManagement;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     ///<summary>
     /// Iteratively solves solver updateables, converging to a solution for simulated joints and collision pair contact constraints.
     ///</summary>

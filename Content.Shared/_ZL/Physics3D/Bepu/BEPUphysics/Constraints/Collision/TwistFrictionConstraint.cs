@@ -3,19 +3,19 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
  
-using BEPUphysics.Settings;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Constraints.Collision
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUphysics.Settings;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Computes the forces necessary to slow down and stop twisting motion in a collision between two entities.
     /// </summary>

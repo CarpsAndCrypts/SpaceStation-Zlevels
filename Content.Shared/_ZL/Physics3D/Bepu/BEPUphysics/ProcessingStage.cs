@@ -5,7 +5,7 @@
 using System;
 using System.Diagnostics;
 
-namespace BEPUphysics
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics
 {
     using System;
     using System.Diagnostics;

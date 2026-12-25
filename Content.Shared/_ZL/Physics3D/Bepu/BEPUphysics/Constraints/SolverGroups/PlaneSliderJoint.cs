@@ -2,22 +2,22 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.Constraints.TwoEntity;
-using BEPUphysics.Constraints.TwoEntity.JointLimits;
-using BEPUphysics.Constraints.TwoEntity.Joints;
-using BEPUphysics.Constraints.TwoEntity.Motors;
-using BEPUphysics.Entities;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.JointLimits;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Constraints.SolverGroups
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups
 {
-    using BEPUphysics.Constraints.TwoEntity;
-    using BEPUphysics.Constraints.TwoEntity.JointLimits;
-    using BEPUphysics.Constraints.TwoEntity.Joints;
-    using BEPUphysics.Constraints.TwoEntity.Motors;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.JointLimits;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Restricts one linear degree of freedom.
     /// </summary>

@@ -6,7 +6,7 @@ using System;
  
 
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     using System;
     /// <summary>

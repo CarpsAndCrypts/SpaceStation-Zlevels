@@ -4,7 +4,7 @@
 #pragma warning disable
 using System.Collections.Generic;
 
-namespace BEPUphysics.CollisionRuleManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement
 {
     using System.Collections.Generic;
     /// <summary>

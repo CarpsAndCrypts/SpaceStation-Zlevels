@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
 
-namespace BEPUphysics.BroadPhaseEntries
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries
 {
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
     ///<summary>
     /// Enumerable collection of entities associated with a collidable.
     ///</summary>

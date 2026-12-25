@@ -72,7 +72,8 @@ ask. The spike must also show that handler velocity changes survive and that imp
 ## Design
 
 ### Library
-`Content.Shared/_ZL/Physics3D/Bepu/`, from `bepu/bepuphysics1` commit `88243f8` (Apache-2.0), keeping its namespaces and
+`Content.Shared/_ZL/Physics3D/Bepu/`, from `bepu/bepuphysics1` commit `88243f8` (Apache-2.0), moved under
+`Content.Shared.ZL.Physics3D.Bepu.*` (the sandbox only allows types in `Content` namespaces), keeping its
 licence, with `#nullable disable`, and listed in the notices. BEPUphysics plus BEPUutilities is about 88,500 lines.
 The `unsafe` code is all behind `ALLOWUNSAFE`, which stays
 undefined. The problems are its thread primitives and `[ThreadStatic]` pools. Each world is stepped on one thread, but server and client can

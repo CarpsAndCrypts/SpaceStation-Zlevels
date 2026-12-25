@@ -3,13 +3,13 @@
 #nullable disable
 #pragma warning disable
 
-using BEPUphysics.DataStructures;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.CollisionShapes
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes
 {
-    using BEPUphysics.DataStructures;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Local space data associated with an instanced mesh.
     /// This contains a hierarchy and all the other heavy data needed

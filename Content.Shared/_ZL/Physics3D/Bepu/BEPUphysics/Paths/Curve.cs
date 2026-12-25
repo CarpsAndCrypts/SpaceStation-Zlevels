@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Paths
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
     using System;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Manages a curve in 3D space that supports interpolation.
     /// </summary>

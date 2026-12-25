@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BEPUutilities.ResourceManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
 {
     using System;
     using System.Collections.Generic;
@@ -13,7 +13,7 @@ namespace BEPUutilities.ResourceManagement
     /// Manages a resource type, but performs no locking to handle asynchronous access.
     /// </summary>
     /// <typeparam name="T">Type of object to store in the pool.</typeparam>
-    public class UnsafeResourcePool<T> : ResourcePool<T> where T : class, new()
+    public class UnsafeResourcePool<T> : ResourcePool<T> where T : class
     {
         private readonly Stack<T> stack;
 
@@ -22,8 +22,9 @@ namespace BEPUutilities.ResourceManagement
         /// </summary>
         /// <param name="initialResourceCount">Number of resources to include in the pool by default.</param>
         /// <param name="initializer">Function to initialize new instances in the resource pool with.</param>
-        public UnsafeResourcePool(int initialResourceCount, Action<T> initializer)
+        public UnsafeResourcePool(Func<T> factory, int initialResourceCount, Action<T> initializer)
         {
+            Factory = factory;
             InstanceInitializer = initializer;
             stack = new Stack<T>(initialResourceCount);
             Initialize(initialResourceCount);
@@ -34,16 +35,16 @@ namespace BEPUutilities.ResourceManagement
         /// Constructs a new locking resource pool.
         /// </summary>
         /// <param name="initialResourceCount">Number of resources to include in the pool by default.</param>
-        public UnsafeResourcePool(int initialResourceCount)
-            : this(initialResourceCount, null)
+        public UnsafeResourcePool(Func<T> factory, int initialResourceCount)
+            : this(factory, initialResourceCount, null)
         {
         }
 
         /// <summary>
         /// Constructs a new locking resource pool.
         /// </summary>
-        public UnsafeResourcePool()
-            : this(10)
+        public UnsafeResourcePool(Func<T> factory)
+            : this(factory, 10)
         {
         }
 

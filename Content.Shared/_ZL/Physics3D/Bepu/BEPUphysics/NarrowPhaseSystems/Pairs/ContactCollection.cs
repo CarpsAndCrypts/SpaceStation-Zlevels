@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BEPUphysics.NarrowPhaseSystems.Pairs
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs
 {
     using System;
     using System.Collections.Generic;

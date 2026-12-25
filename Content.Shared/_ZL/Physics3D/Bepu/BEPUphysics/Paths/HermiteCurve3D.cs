@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
-namespace BEPUphysics.Paths
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
     using System.Collections.Generic;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
     /// <summary>
     /// Defines a 3D curve using hermite interpolation.
     /// </summary>

@@ -3,7 +3,7 @@
 #nullable disable
 #pragma warning disable
 using System;
-namespace BEPUphysics.Settings
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings
 {
     using System;
     ///<summary>

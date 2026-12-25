@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BEPUphysics.Materials
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Materials
 {
     using System;
     using System.Collections.Generic;

@@ -3,12 +3,12 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.PositionUpdating
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.PositionUpdating
 {
     using System;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     ///<summary>
     /// Superclass of updaters which manage the position of objects.
     ///</summary>

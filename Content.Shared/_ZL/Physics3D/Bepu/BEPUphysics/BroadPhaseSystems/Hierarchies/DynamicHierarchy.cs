@@ -4,21 +4,21 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUutilities.DataStructures;
-using BEPUutilities.ResourceManagement;
-using BEPUutilities;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.BroadPhaseSystems.Hierarchies
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems.Hierarchies
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.ResourceManagement;
-    using BEPUutilities;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     /// <summary>
     /// Broad phase that incrementally updates the internal tree acceleration structure.
     /// </summary>
@@ -224,7 +224,7 @@ namespace BEPUphysics.BroadPhaseSystems.Hierarchies
             }
         }
 
-        UnsafeResourcePool<LeafNode> leafNodes = new UnsafeResourcePool<LeafNode>();
+        UnsafeResourcePool<LeafNode> leafNodes = new UnsafeResourcePool<LeafNode>(() => new LeafNode());
 
         /// <summary>
         /// Adds an entry to the hierarchy.

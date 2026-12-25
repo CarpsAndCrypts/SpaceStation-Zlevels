@@ -3,19 +3,19 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
  
-using BEPUutilities.DataStructures;
-using BEPUphysics.Settings;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Constraints.Collision
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.Collision
 {
     using System;
-    using BEPUphysics.Entities;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.Settings;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Settings;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Computes the friction force for a contact when central friction cannot be used.
     /// </summary>

@@ -3,17 +3,17 @@
 #nullable disable
 #pragma warning disable
 using System.Runtime.InteropServices;
-using BEPUphysics.Entities;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
 
-namespace BEPUphysics.EntityStateManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement
 {
     using System.Runtime.InteropServices;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
 
     ///<summary>
     /// Buffer containing pending writes to entity states.

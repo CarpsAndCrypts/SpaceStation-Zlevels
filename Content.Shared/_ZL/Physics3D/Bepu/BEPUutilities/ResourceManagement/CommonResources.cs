@@ -3,14 +3,14 @@
 #nullable disable
 #pragma warning disable
 using System.Collections.Generic;
-using BEPUutilities.DataStructures;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUutilities.ResourceManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement
 {
     using System.Collections.Generic;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Handles allocation and management of commonly used resources.
     /// </summary>
@@ -23,11 +23,11 @@ namespace BEPUutilities.ResourceManagement
 
         public static void ResetPools()
         {
-            SubPoolIntList = new LockingResourcePool<RawList<int>>();
-            SubPoolIntSet = new LockingResourcePool<HashSet<int>>();
-            SubPoolFloatList = new LockingResourcePool<RawList<float>>();
-            SubPoolVectorList = new LockingResourcePool<RawList<Vector3>>();
-            SubPoolRayHitList = new LockingResourcePool<RawList<RayHit>>();
+            SubPoolIntList = new LockingResourcePool<RawList<int>>(() => new RawList<int>());
+            SubPoolIntSet = new LockingResourcePool<HashSet<int>>(() => new HashSet<int>());
+            SubPoolFloatList = new LockingResourcePool<RawList<float>>(() => new RawList<float>());
+            SubPoolVectorList = new LockingResourcePool<RawList<Vector3>>(() => new RawList<Vector3>());
+            SubPoolRayHitList = new LockingResourcePool<RawList<RayHit>>(() => new RawList<RayHit>());
 
         }
 

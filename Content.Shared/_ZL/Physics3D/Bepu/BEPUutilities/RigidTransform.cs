@@ -4,7 +4,7 @@
 #pragma warning disable
  
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     ///<summary>
     /// Transform composed of a rotation and translation.

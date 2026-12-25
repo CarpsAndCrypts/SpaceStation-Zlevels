@@ -3,29 +3,29 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-using BEPUphysics.CollisionTests.Manifolds;
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
 
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUphysics.DeactivationManagement;
-using BEPUutilities.DataStructures;
-using BEPUutilities;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUphysics
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUphysics.BroadPhaseEntries.MobileCollidables;
-    using BEPUphysics.CollisionTests.Manifolds;
-    using BEPUphysics.Entities;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUphysics.DeactivationManagement;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.MobileCollidables;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.Manifolds;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     /// <summary>
     /// Handles allocation and management of commonly used resources.
     /// </summary>
@@ -47,7 +47,7 @@ namespace BEPUphysics
         public static RawList<RayCastResult> GetRayCastResultList()
         {
             if (SubPoolRayCastResultList == null)
-                SubPoolRayCastResultList = new LockingResourcePool<RawList<RayCastResult>>();
+                SubPoolRayCastResultList = new LockingResourcePool<RawList<RayCastResult>>(() => new RawList<RayCastResult>());
             return SubPoolRayCastResultList.Take();
         }
 
@@ -58,7 +58,7 @@ namespace BEPUphysics
         public static void GiveBack(RawList<RayCastResult> list)
         {
             if (SubPoolRayCastResultList == null)
-                SubPoolRayCastResultList = new LockingResourcePool<RawList<RayCastResult>>();
+                SubPoolRayCastResultList = new LockingResourcePool<RawList<RayCastResult>>(() => new RawList<RayCastResult>());
             list.Clear();
             SubPoolRayCastResultList.GiveBack(list);
         }
@@ -70,7 +70,7 @@ namespace BEPUphysics
         public static RawList<BroadPhaseEntry> GetBroadPhaseEntryList()
         {
             if (SubPoolBroadPhaseEntryList == null)
-                SubPoolBroadPhaseEntryList = new LockingResourcePool<RawList<BroadPhaseEntry>>();
+                SubPoolBroadPhaseEntryList = new LockingResourcePool<RawList<BroadPhaseEntry>>(() => new RawList<BroadPhaseEntry>());
             return SubPoolBroadPhaseEntryList.Take();
         }
 
@@ -81,7 +81,7 @@ namespace BEPUphysics
         public static void GiveBack(RawList<BroadPhaseEntry> list)
         {
             if (SubPoolBroadPhaseEntryList == null)
-                SubPoolBroadPhaseEntryList = new LockingResourcePool<RawList<BroadPhaseEntry>>();
+                SubPoolBroadPhaseEntryList = new LockingResourcePool<RawList<BroadPhaseEntry>>(() => new RawList<BroadPhaseEntry>());
             list.Clear();
             SubPoolBroadPhaseEntryList.GiveBack(list);
         }
@@ -93,7 +93,7 @@ namespace BEPUphysics
         public static RawList<Collidable> GetCollidableList()
         {
             if (SubPoolCollidableList == null)
-                SubPoolCollidableList = new LockingResourcePool<RawList<Collidable>>();
+                SubPoolCollidableList = new LockingResourcePool<RawList<Collidable>>(() => new RawList<Collidable>());
             return SubPoolCollidableList.Take();
         }
 
@@ -104,7 +104,7 @@ namespace BEPUphysics
         public static void GiveBack(RawList<Collidable> list)
         {
             if (SubPoolCollidableList == null)
-                SubPoolCollidableList = new LockingResourcePool<RawList<Collidable>>();
+                SubPoolCollidableList = new LockingResourcePool<RawList<Collidable>>(() => new RawList<Collidable>());
             list.Clear();
             SubPoolCollidableList.GiveBack(list);
         }
@@ -116,7 +116,7 @@ namespace BEPUphysics
         public static RawList<CompoundChild> GetCompoundChildList()
         {
             if (SubPoolCompoundChildList == null)
-                SubPoolCompoundChildList = new LockingResourcePool<RawList<CompoundChild>>();
+                SubPoolCompoundChildList = new LockingResourcePool<RawList<CompoundChild>>(() => new RawList<CompoundChild>());
             return SubPoolCompoundChildList.Take();
         }
 
@@ -127,7 +127,7 @@ namespace BEPUphysics
         public static void GiveBack(RawList<CompoundChild> list)
         {
             if (SubPoolCompoundChildList == null)
-                SubPoolCompoundChildList = new LockingResourcePool<RawList<CompoundChild>>();
+                SubPoolCompoundChildList = new LockingResourcePool<RawList<CompoundChild>>(() => new RawList<CompoundChild>());
             list.Clear();
             SubPoolCompoundChildList.GiveBack(list);
         }
@@ -141,7 +141,7 @@ namespace BEPUphysics
         public static RawList<Entity> GetEntityRawList()
         {
             if (SubPoolEntityRawList == null)
-                SubPoolEntityRawList = new LockingResourcePool<RawList<Entity>>();
+                SubPoolEntityRawList = new LockingResourcePool<RawList<Entity>>(() => new RawList<Entity>());
             return SubPoolEntityRawList.Take();
         }
 
@@ -152,7 +152,7 @@ namespace BEPUphysics
         public static void GiveBack(RawList<Entity> list)
         {
             if (SubPoolEntityRawList == null)
-                SubPoolEntityRawList = new LockingResourcePool<RawList<Entity>>();
+                SubPoolEntityRawList = new LockingResourcePool<RawList<Entity>>(() => new RawList<Entity>());
             list.Clear();
             SubPoolEntityRawList.GiveBack(list);
         }
@@ -164,7 +164,7 @@ namespace BEPUphysics
         public static TriangleShape GetTriangle()
         {
             if (SubPoolTriangleShape == null)
-                SubPoolTriangleShape = new LockingResourcePool<TriangleShape>();
+                SubPoolTriangleShape = new LockingResourcePool<TriangleShape>(() => new TriangleShape());
             return SubPoolTriangleShape.Take();
         }
 
@@ -175,7 +175,7 @@ namespace BEPUphysics
         public static void GiveBack(TriangleShape triangle)
         {
             if (SubPoolTriangleShape == null)
-                SubPoolTriangleShape = new LockingResourcePool<TriangleShape>();
+                SubPoolTriangleShape = new LockingResourcePool<TriangleShape>(() => new TriangleShape());
             triangle.collisionMargin = 0;
             triangle.sidedness = TriangleSidedness.DoubleSided;
             SubPoolTriangleShape.GiveBack(triangle);
@@ -192,7 +192,7 @@ namespace BEPUphysics
         public static TriangleCollidable GetTriangleCollidable(ref Vector3 a, ref Vector3 b, ref Vector3 c)
         {
             if (SubPoolTriangleCollidables == null)
-                SubPoolTriangleCollidables = new LockingResourcePool<TriangleCollidable>();
+                SubPoolTriangleCollidables = new LockingResourcePool<TriangleCollidable>(() => new TriangleCollidable());
             var tri = SubPoolTriangleCollidables.Take();
             var shape = tri.Shape;
             shape.vA = a;
@@ -211,7 +211,7 @@ namespace BEPUphysics
         public static TriangleCollidable GetTriangleCollidable()
         {
             if (SubPoolTriangleCollidables == null)
-                SubPoolTriangleCollidables = new LockingResourcePool<TriangleCollidable>();
+                SubPoolTriangleCollidables = new LockingResourcePool<TriangleCollidable>(() => new TriangleCollidable());
             return SubPoolTriangleCollidables.Take();
         }
 
@@ -222,7 +222,7 @@ namespace BEPUphysics
         public static void GiveBack(TriangleCollidable triangle)
         {
             if (SubPoolTriangleCollidables == null)
-                SubPoolTriangleCollidables = new LockingResourcePool<TriangleCollidable>();
+                SubPoolTriangleCollidables = new LockingResourcePool<TriangleCollidable>(() => new TriangleCollidable());
             triangle.CleanUp();
             SubPoolTriangleCollidables.GiveBack(triangle);
         }
@@ -235,7 +235,7 @@ namespace BEPUphysics
         public static SimulationIslandConnection GetSimulationIslandConnection()
         {
             if (SimulationIslandConnections == null)
-                SimulationIslandConnections = new LockingResourcePool<SimulationIslandConnection>();
+                SimulationIslandConnections = new LockingResourcePool<SimulationIslandConnection>(() => new SimulationIslandConnection());
             return SimulationIslandConnections.Take();
 
         }
@@ -247,7 +247,7 @@ namespace BEPUphysics
         public static void GiveBack(SimulationIslandConnection connection)
         {
             if (SimulationIslandConnections == null)
-                SimulationIslandConnections = new LockingResourcePool<SimulationIslandConnection>();
+                SimulationIslandConnections = new LockingResourcePool<SimulationIslandConnection>(() => new SimulationIslandConnection());
             connection.CleanUp();
             SimulationIslandConnections.GiveBack(connection);
 

@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUphysics.CollisionRuleManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement
 {
     using System;
 
@@ -33,11 +33,9 @@ namespace BEPUphysics.CollisionRuleManagement
         public CollisionGroupPair(CollisionGroup groupA, CollisionGroup groupB)
         {
             if (groupA == null)
-                throw new ArgumentNullException("groupA",
-                                                "The first collision group in the pair is null.  If this pair was being created for CollisionRule calculation purposes, simply consider the rule to be CollisionRule.Defer.");
+                throw new ArgumentException("The first collision group in the pair is null.  If this pair was being created for CollisionRule calculation purposes, simply consider the rule to be CollisionRule.Defer.", "groupA");
             if (groupB == null)
-                throw new ArgumentNullException("groupB",
-                                                "The second collision group in the pair is null.  If this pair was being created for CollisionRule calculation purposes, simply consider the rule to be CollisionRule.Defer.");
+                throw new ArgumentException("The second collision group in the pair is null.  If this pair was being created for CollisionRule calculation purposes, simply consider the rule to be CollisionRule.Defer.", "groupB");
             A = groupA;
             B = groupB;
             const ulong prime = 0xd8163841;

@@ -5,7 +5,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace BEPUphysics.BroadPhaseEntries
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries
 {
     using System;
     using System.Collections.Generic;

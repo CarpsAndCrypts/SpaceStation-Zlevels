@@ -2,15 +2,15 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
 using System;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUphysics.NarrowPhaseSystems
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems
 {
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
     using System;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     /// <summary>
     /// Superclass of the generic typed NarrowPhasePairFactory.  Offers interaction with the factory on a INarrowPhasePair level.
     /// </summary>
@@ -79,9 +79,15 @@ namespace BEPUphysics.NarrowPhaseSystems
     /// Manufactures a given type of narrow phase pairs.
     ///</summary>
     /// <typeparam name="T">Type of the pair to manufacture.</typeparam>
-    public class NarrowPhasePairFactory<T> : NarrowPhasePairFactory where T : NarrowPhasePair, new()
+    public class NarrowPhasePairFactory<T> : NarrowPhasePairFactory where T : NarrowPhasePair
     {
-        LockingResourcePool<T> pool = new LockingResourcePool<T>();
+        private readonly LockingResourcePool<T> pool;
+
+        public NarrowPhasePairFactory(System.Func<T> factory)
+        {
+            pool = new LockingResourcePool<T>(factory);
+        }
+
         /// <summary>
         /// Get a resource from the factory.
         /// </summary>

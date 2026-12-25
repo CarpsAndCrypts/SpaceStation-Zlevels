@@ -4,17 +4,17 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.CollisionTests;
-using BEPUutilities.DataStructures;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUutilities
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.CollisionTests;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     //TODO: It would be nice to split and improve this monolith into individually superior, organized components.
 
 

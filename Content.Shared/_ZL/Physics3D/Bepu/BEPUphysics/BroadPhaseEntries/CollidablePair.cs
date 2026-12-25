@@ -4,7 +4,7 @@
 #pragma warning disable
 using System;
 
-namespace BEPUphysics.BroadPhaseEntries
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries
 {
     using System;
     ///<summary>

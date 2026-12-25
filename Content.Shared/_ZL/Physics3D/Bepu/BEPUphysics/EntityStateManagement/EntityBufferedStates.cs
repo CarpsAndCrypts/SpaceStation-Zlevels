@@ -2,11 +2,11 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
 
-namespace BEPUphysics.EntityStateManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement
 {
-    using BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
     ///<summary>
     /// Contains a single entity's buffered states.
     ///</summary>

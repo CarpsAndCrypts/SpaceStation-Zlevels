@@ -3,20 +3,20 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
-using BEPUutilities.ResourceManagement;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.BroadPhaseSystems.SortAndSweep
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems.SortAndSweep
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.ResourceManagement;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     /// <summary>
     /// Broad phase implementation that partitions objects into a 2d grid, and then performs a sort and sweep on the final axis.
     /// </summary>
@@ -82,7 +82,7 @@ namespace BEPUphysics.BroadPhaseSystems.SortAndSweep
             QueryAccelerator = new Grid2DSortAndSweepQueryAccelerator(this);
         }
 
-        UnsafeResourcePool<Grid2DEntry> entryPool = new UnsafeResourcePool<Grid2DEntry>();
+        UnsafeResourcePool<Grid2DEntry> entryPool = new UnsafeResourcePool<Grid2DEntry>(() => new Grid2DEntry());
         /// <summary>
         /// Adds an entry to the broad phase.
         /// </summary>

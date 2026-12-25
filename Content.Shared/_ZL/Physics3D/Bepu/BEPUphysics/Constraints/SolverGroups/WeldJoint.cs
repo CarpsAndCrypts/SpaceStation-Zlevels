@@ -2,17 +2,17 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUphysics.Constraints.TwoEntity;
-using BEPUphysics.Constraints.TwoEntity.Joints;
-using BEPUphysics.Entities;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.Constraints.SolverGroups
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SolverGroups
 {
-    using BEPUphysics.Constraints.TwoEntity;
-    using BEPUphysics.Constraints.TwoEntity.Joints;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Joints;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Restricts the linear and angular motion between two entities.
     /// </summary>

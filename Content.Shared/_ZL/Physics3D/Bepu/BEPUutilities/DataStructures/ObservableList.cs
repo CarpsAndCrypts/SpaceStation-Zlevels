@@ -6,7 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections;
 
-namespace BEPUutilities.DataStructures
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures
 {
     using System;
     using System.Collections.Generic;

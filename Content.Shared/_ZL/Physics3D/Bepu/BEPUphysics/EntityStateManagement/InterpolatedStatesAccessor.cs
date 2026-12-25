@@ -3,11 +3,11 @@
 #nullable disable
 #pragma warning disable
  
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
 
-namespace BEPUphysics.EntityStateManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.EntityStateManagement
 {
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     ///<summary>
     /// Accesses an entity's interpolated states.
     /// Interpolated states are blended states between the previous and current entity states based

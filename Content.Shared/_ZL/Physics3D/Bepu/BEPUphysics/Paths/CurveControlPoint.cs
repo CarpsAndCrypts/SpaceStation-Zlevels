@@ -5,7 +5,7 @@
 using System;
 using System.Linq;
 
-namespace BEPUphysics.Paths
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Paths
 {
     using System;
     using System.Linq;

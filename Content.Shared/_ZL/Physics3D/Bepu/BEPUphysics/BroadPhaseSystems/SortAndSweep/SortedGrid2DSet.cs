@@ -2,13 +2,13 @@
 // Vendored from bepu/bepuphysics1 88243f8 (Apache-2.0), modified by Tools/_ZL/vendor_bepu.py. Do not edit.
 #nullable disable
 #pragma warning disable
-using BEPUutilities.DataStructures;
-using BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
 
-namespace BEPUphysics.BroadPhaseSystems.SortAndSweep
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseSystems.SortAndSweep
 {
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
     internal class SortedGrid2DSet
     {
         //TODO: The cell set is the number one reason why Grid2DSortAndSweep fails in corner cases.
@@ -18,7 +18,7 @@ namespace BEPUphysics.BroadPhaseSystems.SortAndSweep
         //Another option: Some other parallel-enumerable set, possibly with tricky hashing.
 
         internal RawList<GridCell2D> cells = new RawList<GridCell2D>();
-        UnsafeResourcePool<GridCell2D> cellPool = new UnsafeResourcePool<GridCell2D>();
+        UnsafeResourcePool<GridCell2D> cellPool = new UnsafeResourcePool<GridCell2D>(() => new GridCell2D());
 
         internal int count;
 

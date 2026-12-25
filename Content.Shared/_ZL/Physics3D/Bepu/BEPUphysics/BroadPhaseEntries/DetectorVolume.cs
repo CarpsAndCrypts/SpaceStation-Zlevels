@@ -4,31 +4,31 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUphysics.CollisionTests.CollisionAlgorithms;
-using BEPUphysics.DataStructures;
-using BEPUutilities.DataStructures;
-using BEPUphysics.Entities;
-using BEPUphysics.OtherSpaceStages;
-using BEPUutilities;
-using BEPUutilities.ResourceManagement;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUphysics.CollisionRuleManagement;
-using BEPUphysics.NarrowPhaseSystems.Pairs;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
 
-namespace BEPUphysics.BroadPhaseEntries
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries
 {
     using System;
     using System.Collections.Generic;
-    using BEPUphysics.CollisionTests.CollisionAlgorithms;
-    using BEPUphysics.DataStructures;
-    using BEPUutilities.DataStructures;
-    using BEPUphysics.Entities;
-    using BEPUphysics.OtherSpaceStages;
-    using BEPUutilities;
-    using BEPUutilities.ResourceManagement;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUphysics.CollisionRuleManagement;
-    using BEPUphysics.NarrowPhaseSystems.Pairs;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionTests.CollisionAlgorithms;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionRuleManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.NarrowPhaseSystems.Pairs;
     /// <summary>
     /// Stores flags regarding an object's degree of inclusion in a volume.
     /// </summary>

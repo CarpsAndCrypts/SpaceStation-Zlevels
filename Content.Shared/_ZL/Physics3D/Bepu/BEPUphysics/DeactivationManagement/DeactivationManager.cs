@@ -4,19 +4,19 @@
 #pragma warning disable
 using System;
 using System.Collections.Generic;
-using BEPUutilities;
-using BEPUutilities.DataStructures;
-using BEPUutilities.ResourceManagement;
-using BEPUutilities.Threading;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
 
-namespace BEPUphysics.DeactivationManagement
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.DeactivationManagement
 {
     using System;
     using System.Collections.Generic;
-    using BEPUutilities;
-    using BEPUutilities.DataStructures;
-    using BEPUutilities.ResourceManagement;
-    using BEPUutilities.Threading;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.DataStructures;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.ResourceManagement;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.Threading;
     ///<summary>
     /// Manages the sleeping states of objects.
     ///</summary>
@@ -157,7 +157,7 @@ namespace BEPUphysics.DeactivationManagement
             }
         }
 
-        UnsafeResourcePool<SimulationIsland> islandPool = new UnsafeResourcePool<SimulationIsland>();
+        UnsafeResourcePool<SimulationIsland> islandPool = new UnsafeResourcePool<SimulationIsland>(() => new SimulationIsland());
 
         void GiveBackIsland(SimulationIsland island)
         {

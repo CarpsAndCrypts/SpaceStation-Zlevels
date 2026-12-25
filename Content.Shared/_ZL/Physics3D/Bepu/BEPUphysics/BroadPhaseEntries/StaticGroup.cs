@@ -3,24 +3,24 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.BroadPhaseEntries.Events;
-using BEPUphysics.CollisionShapes;
-using BEPUphysics.CollisionShapes.ConvexShapes;
-using BEPUutilities;
-using BEPUphysics.OtherSpaceStages;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.Events;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
 using System.Collections.Generic;
-using RigidTransform = BEPUutilities.RigidTransform;
+using RigidTransform = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.RigidTransform;
 
-namespace BEPUphysics.BroadPhaseEntries
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries
 {
     using System;
-    using BEPUphysics.BroadPhaseEntries.Events;
-    using BEPUphysics.CollisionShapes;
-    using BEPUphysics.CollisionShapes.ConvexShapes;
-    using BEPUutilities;
-    using BEPUphysics.OtherSpaceStages;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.BroadPhaseEntries.Events;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.CollisionShapes.ConvexShapes;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.OtherSpaceStages;
     using System.Collections.Generic;
-    using RigidTransform = BEPUutilities.RigidTransform;
+    using RigidTransform = Content.Shared.ZL.Physics3D.Bepu.BEPUutilities.RigidTransform;
     ///<summary>
     /// Collection of unmoving collidable objects.
     ///</summary>

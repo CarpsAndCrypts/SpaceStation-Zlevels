@@ -3,17 +3,17 @@
 #nullable disable
 #pragma warning disable
 using System;
-using BEPUphysics.Constraints.TwoEntity.Motors;
-using BEPUphysics.Entities;
-using BEPUutilities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
  
 
-namespace BEPUphysics.Constraints.SingleEntity
+namespace Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.SingleEntity
 {
     using System;
-    using BEPUphysics.Constraints.TwoEntity.Motors;
-    using BEPUphysics.Entities;
-    using BEPUutilities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Constraints.TwoEntity.Motors;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUphysics.Entities;
+    using Content.Shared.ZL.Physics3D.Bepu.BEPUutilities;
     /// <summary>
     /// Constraint which attempts to restrict the relative angular velocity of two entities to some value.
     /// Can use a target relative orientation to apply additional force.
