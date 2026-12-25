@@ -45,6 +45,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     internal bool Solving;
 
     [Dependency] private SharedPhysicsSystem _physics = default!;
+    [Dependency] private ZLStaticGeometrySystem _geometry = default!;
     [Dependency] private SharedTransformSystem _xforms = default!;
 
     static ZLPhysics3DSystem()
@@ -153,14 +154,35 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         Remove(ent);
     }
 
-    /// <summary>Two 3D bodies whose heights do not overlap pass each other.</summary>
+    /// <summary>Whether BEPU keeps these two apart, so that Box2D need not.</summary>
+    internal bool Holds(ZLBody3DState state, EntityUid other)
+    {
+        return Bodies.ContainsKey(other) || _geometry.Holds(state, other);
+    }
+
+    /// <summary>A 3D body passes over and under 3D bodies and anchored things that are not at its height.</summary>
     private void OnPreventCollide(Entity<ZLPhysicsBody3DComponent> ent, ref PreventCollideEvent args)
     {
-        if (!Enabled || !_bodyQuery.TryComp(args.OtherEntity, out var other))
-            return;
-
-        if (!HeightsOverlap(BottomOf(ent), ent.Comp.Height, BottomOf(args.OtherEntity), other.Height))
+        if (Enabled && !HeightsOverlap(ent, args.OtherEntity))
             args.Cancelled = true;
+    }
+
+    /// <summary>Whether two things are at the same height. True for whatever has no height, which meets everything.</summary>
+    public bool HeightsOverlap(EntityUid a, EntityUid b)
+    {
+        return !TryGetHeights(a, out var bottom, out var top)
+               || !TryGetHeights(b, out var otherBottom, out var otherTop)
+               || HeightsOverlap(bottom, top - bottom, otherBottom, otherTop - otherBottom);
+    }
+
+    private bool TryGetHeights(EntityUid uid, out float bottom, out float top)
+    {
+        if (!_bodyQuery.TryComp(uid, out var body))
+            return _geometry.TryGetSolidHeights(uid, out bottom, out top);
+
+        bottom = BottomOf(uid);
+        top = bottom + body.Height;
+        return true;
     }
 
     /// <summary>Things resting on each other do not overlap, though BEPU lets them sink in a little.</summary>
@@ -186,7 +208,7 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         while (contacts.MoveNext(out var contact))
         {
             var other = contact.EntityA == ent.Owner ? contact.EntityB : contact.EntityA;
-            if (!Bodies.ContainsKey(other))
+            if (!Holds(state, other))
                 continue;
 
             var reported = contact.FixtureA == args.OurFixture && contact.FixtureB == args.OtherFixture
@@ -204,9 +226,8 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     /// <summary>The pairs BEPU collides are the ones Box2D would, so a shot's sensor does not shove its target.</summary>
     private static CollisionRule CalculateRule(ICollisionRulesOwner a, ICollisionRulesOwner b)
     {
-        // Until the next task, bodies do not meet what is static.
-        if (a is BroadPhaseEntry { Tag: ZLStaticChunk or ZLStaticPiece } || b is BroadPhaseEntry { Tag: ZLStaticChunk or ZLStaticPiece })
-            return CollisionRule.NoBroadPhase;
+        if (CalculateStaticRule(a, b) is { } rule)
+            return rule;
 
         if (a is not BroadPhaseEntry { Tag: ZLBody3DState first } || b is not BroadPhaseEntry { Tag: ZLBody3DState second })
             return CollisionRules.GetCollisionRuleDefault(a, b);
@@ -215,6 +236,28 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
             && first.Hard && second.Hard
             && ((first.Mask & second.Layer) != 0 || (second.Mask & first.Layer) != 0)
             && !(first.BodyType == BodyType.KinematicController && second.BodyType == BodyType.KinematicController);
+
+        return collide ? CollisionRule.Normal : CollisionRule.NoBroadPhase;
+    }
+
+    /// <summary>For a pair with a chunk or one of its pieces: BEPU asks about the whole first and then about each piece.</summary>
+    private static CollisionRule? CalculateStaticRule(ICollisionRulesOwner a, ICollisionRulesOwner b)
+    {
+        var first = (a as BroadPhaseEntry)?.Tag;
+        var second = (b as BroadPhaseEntry)?.Tag;
+
+        if (first is not (ZLStaticChunk or ZLStaticPiece) && second is not (ZLStaticChunk or ZLStaticPiece))
+            return null;
+
+        var collide = (first as ZLBody3DState ?? second as ZLBody3DState) is { Hard: true, Dynamic: true } body
+                      && (first is ZLBody3DState ? second : first) switch
+                      {
+                          ZLStaticChunk chunk => ZLStaticGeometrySystem.SharesFrame(body, chunk),
+                          ZLStaticPiece piece => !piece.Owner.IsValid()
+                                                 || (body.Mask & piece.Layer) != 0
+                                                 || (piece.Mask & body.Layer) != 0,
+                          _ => false,
+                      };
 
         return collide ? CollisionRule.Normal : CollisionRule.NoBroadPhase;
     }

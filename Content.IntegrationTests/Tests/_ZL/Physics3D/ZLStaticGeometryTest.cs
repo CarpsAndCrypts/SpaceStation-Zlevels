@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.ZL.Core;
 using Content.Shared.ZL;
+using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -20,6 +22,16 @@ namespace Content.IntegrationTests.Tests.ZL.Physics3D;
 [TestFixture]
 public sealed class ZLStaticGeometryTest : GameTest
 {
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  parent: ZLTestBody3D
+  id: ZLTestBouncyBody3D
+  components:
+  - type: ZLPhysicsBody3D
+    restitution: 1
+";
+
     public override PoolSettings PoolSettings => new() { Connected = true };
 
     private ZLPhysics3DSystem Worlds => SEntMan.System<ZLPhysics3DSystem>();
@@ -122,6 +134,139 @@ public sealed class ZLStaticGeometryTest : GameTest
         {
             Assert.That(Geometry.ChunkCount, Is.Zero);
             Assert.That(Worlds.WorldCount, Is.Zero);
+        });
+    }
+
+    /// <summary>Holds a body at a speed for some ticks, as something walking or pushed does.</summary>
+    private async Task Drive(EntityUid uid, Vector2 velocity, int ticks)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            await Server.WaitPost(() => Physics.SetLinearVelocity(uid, velocity));
+            await RunTicksSync(1);
+        }
+    }
+
+    [Test]
+    public async Task AWallStopsABodyInBepu()
+    {
+        await Start();
+        EntityUid wall = default, body = default;
+
+        await Server.WaitPost(() =>
+        {
+            wall = Spawn("WallSolid", 3);
+            body = Spawn("ZLTestBody3D", 0);
+        });
+        await Drive(body, new Vector2(5f, 0f), 40);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Geometry.HasCollider(wall));
+            Assert.That(X(wall) - X(body), Is.InRange(0.81f, 0.87f));
+            Assert.That(SEntMan.System<ZLTestHitSystem>().Count(body), Is.EqualTo(1), "Its hit was reported once.");
+        });
+    }
+
+    [TestCase(3f, 3f)]
+    [TestCase(5f, 1f)]
+    [TestCase(2f, 10f)]
+    [TestCase(5f, 8f)]
+    public async Task ABodySlidesAlongARowOfWalls(float along, float into)
+    {
+        await Start();
+        EntityUid body = default;
+
+        await Server.WaitPost(() =>
+        {
+            for (var x = -2; x <= 10; x++)
+            {
+                Spawn(x % 3 == 2 ? "Airlock" : x % 3 == 1 ? "Window" : "WallSolid", x, 1);
+            }
+
+            body = Spawn("ZLTestBody3D", 0);
+        });
+
+        var start = 0f;
+        await Server.WaitPost(() => start = X(body));
+        var ticks = (int) (6f / along * 30f);
+        await Drive(body, new Vector2(along, into), ticks);
+
+        await Server.WaitAssertion(() => Assert.That(X(body) - start, Is.InRange(5.2f, 6.1f), "It does not stop where walls meet."));
+    }
+
+    [TestCase(0.6f, true)]
+    [TestCase(0f, false)]
+    public async Task ABodyPassesATableOnlyAboveIt(float height, bool passes)
+    {
+        await Start();
+        EntityUid table = default, body = default;
+
+        await Server.WaitPost(() =>
+        {
+            table = Spawn("Table", 2);
+            body = Spawn("ZLTestBody3D", 0);
+        });
+        for (var i = 0; i < 40; i++)
+        {
+            await Server.WaitPost(() => SEntMan.GetComponent<ZLZPhysicsComponent>(body).LocalPosition = height);
+            await Drive(body, new Vector2(5f, 0f), 1);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            if (passes)
+                Assert.That(X(body), Is.GreaterThan(X(table) + 1f));
+            else
+                Assert.That(X(body), Is.LessThan(X(table) - 0.7f));
+        });
+    }
+
+    [Test]
+    public async Task ABouncyBodyComesBackFromAWall()
+    {
+        await Start();
+        EntityUid body = default;
+
+        await Server.WaitPost(() =>
+        {
+            Spawn("WallSolid", 3);
+            body = Spawn("ZLTestBouncyBody3D", 0);
+            Push(body, 5f);
+        });
+        await RunTicksSync(25);
+
+        await Server.WaitAssertion(() => Assert.That(Speed(body), Is.LessThan(-3f)));
+    }
+
+    [Test]
+    public async Task ADoorClosingOnABodyDoesNotLaunchIt()
+    {
+        await Start();
+        EntityUid door = default, body = default;
+        var fastest = 0f;
+
+        await Server.WaitPost(() =>
+        {
+            door = Spawn("Airlock", 3);
+            Physics.SetCanCollide(door, false);
+            body = Spawn("ZLTestBody3D", 3);
+            Transforms.SetWorldPosition(body, Transforms.GetWorldPosition(body) + new Vector2(0.2f, 0.1f));
+        });
+        await RunTicksSync(3);
+        await Server.WaitPost(() => Physics.SetCanCollide(door, true));
+
+        for (var i = 0; i < 60; i++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() => fastest = MathF.Max(fastest, SEntMan.GetComponent<PhysicsComponent>(body).LinearVelocity.Length()));
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Geometry.HasCollider(door));
+            Assert.That(fastest, Is.LessThan(3f));
+            Assert.That((Transforms.GetWorldPosition(body) - Transforms.GetWorldPosition(door)).Length(), Is.LessThan(3f));
         });
     }
 

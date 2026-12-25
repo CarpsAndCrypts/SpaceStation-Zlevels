@@ -36,6 +36,9 @@ public sealed class ZLBody3DState
     /// <summary>The velocity the game wants this tick.</summary>
     public Vector2 Wanted;
 
+    /// <summary>The velocity BEPU was given for this step.</summary>
+    public Bepu.BEPUutilities.Vector3 Given;
+
     /// <summary>
     /// Where the body was when it was loaded this tick, in its parent's terms, so that a parent that moves meanwhile
     /// takes it along.
@@ -43,6 +46,10 @@ public sealed class ZLBody3DState
     public EntityUid Parent;
     public Vector2 LoadedLocal;
     public Vector2 LoadedWorld;
+
+    /// <summary>What it rides on, as in <see cref="ZLStaticChunk.Frame"/>, and whether that is not moving.</summary>
+    public EntityUid Frame;
+    public bool FrameStill;
 
     /// <summary>A hit was reported to this body this tick, so a handler may have changed its velocity.</summary>
     public bool NewContact;

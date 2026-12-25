@@ -41,6 +41,9 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     /// </summary>
     private const float SlabDrop = 0.01f;
 
+    /// <summary>A grid slower than this counts as standing, in m/s and in radians per second.</summary>
+    private const float StillSpeed = 0.01f;
+
     private static readonly TimeSpan IdleTime = TimeSpan.FromSeconds(10);
 
     [Dependency] private IGameTiming _timing = default!;
@@ -102,8 +105,51 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
             return false;
 
         bottom = LevelBottom(chunk.Grid);
-        top = bottom + chunk.Entities[uid];
+        top = bottom + chunk.Entities[uid].Height;
         return true;
+    }
+
+    /// <summary>
+    /// The bottom and top an anchored entity's collider has or would have, loaded or not, in metres above the floor of
+    /// depth 0. False for what 3D bodies do not collide with in BEPU.
+    /// </summary>
+    public bool TryGetSolidHeights(EntityUid uid, out float bottom, out float top)
+    {
+        bottom = 0f;
+        top = 0f;
+        if (!_xformQuery.TryComp(uid, out var xform)
+            || xform.GridUid is not { } grid
+            || !_fixturesQuery.TryComp(uid, out var fixtures)
+            || !TryGetHeight(uid, xform, fixtures, out var height))
+            return false;
+
+        bottom = LevelBottom(grid);
+        top = bottom + height;
+        return true;
+    }
+
+    /// <summary>Whether BEPU, rather than Box2D, keeps a body and an anchored entity apart.</summary>
+    internal bool Holds(ZLBody3DState body, EntityUid structure)
+    {
+        return _owners.TryGetValue(structure, out var chunk) && SharesFrame(body, chunk);
+    }
+
+    /// <summary>
+    /// A body's velocity is relative to what it rides on, and a chunk has none of its own. That is only right for what
+    /// moves together, or not at all.
+    /// </summary>
+    internal static bool SharesFrame(ZLBody3DState body, ZLStaticChunk chunk)
+    {
+        return body.Frame == chunk.Frame || body.FrameStill && chunk.Still;
+    }
+
+    /// <summary>The ship that a grid is a deck of, or the grid itself, and whether it is standing still.</summary>
+    internal (EntityUid Frame, bool Still) GetFrame(EntityUid grid)
+    {
+        var frame = _levels.TryGetGridNetwork(grid, out var network) ? network.Owner : grid;
+        var still = !_physicsQuery.TryComp(grid, out var physics)
+                    || physics.LinearVelocity.Length() < StillSpeed && MathF.Abs(physics.AngularVelocity) < StillSpeed;
+        return (frame, still);
     }
 
     /// <summary>Sees to it that what is solid in this area is loaded, on this level and those above and below.</summary>
@@ -241,7 +287,8 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         if (pieces.Count == 0)
             return;
 
-        var body = new CompoundBody(pieces);
+        // On the whole too: BEPU falls back on it whenever the material of the body it meets changes.
+        var body = new CompoundBody(pieces) { Material = Smooth() };
         chunk.Centre = body.Position;
         chunk.Entity = body;
         body.CollisionInformation.Tag = chunk;
@@ -253,6 +300,8 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     {
         if (chunk.Entity is not { } body)
             return;
+
+        (chunk.Frame, chunk.Still) = GetFrame(chunk.Grid);
 
         var (position, rotation) = _xforms.GetWorldPositionRotation(chunk.Grid);
         var bottom = LevelBottom(chunk.Grid);
@@ -342,37 +391,21 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         {
             for (var y = 0; y < ZLStaticChunk.Size; y++)
             {
-                var anchored = _maps.GetAnchoredEntitiesEnumerator(chunk.Grid, grid, first + new Vector2i(x, y));
+                var tile = first + new Vector2i(x, y);
+                var anchored = _maps.GetAnchoredEntitiesEnumerator(chunk.Grid, grid, tile);
                 while (anchored.MoveNext(out var uid))
                 {
-                    AddStructure(chunk, uid.Value, pieces);
+                    AddStructure(chunk, uid.Value, tile, pieces);
                 }
             }
         }
     }
 
-    private void AddStructure(ZLStaticChunk chunk, EntityUid uid, List<CompoundChildData> pieces)
+    private void AddStructure(ZLStaticChunk chunk, EntityUid uid, Vector2i tile, List<CompoundChildData> pieces)
     {
-        // Stairs and ramps are the z-levels' own ground.
-        if (TerminatingOrDeleted(uid)
-            || !_physicsQuery.TryComp(uid, out var physics)
-            || !physics.CanCollide
-            || physics.BodyType != BodyType.Static
-            || _highGroundQuery.HasComp(uid)
-            || _bodyQuery.HasComp(uid)
-            || !_fixturesQuery.TryComp(uid, out var fixtures))
-            return;
-
-        var layers = 0;
-        foreach (var fixture in fixtures.Fixtures.Values)
-        {
-            if (fixture.Hard)
-                layers |= fixture.CollisionLayer;
-        }
-
-        var height = _colliderQuery.CompOrNull(uid)?.Height
-                     ?? ((layers & TallLayers) != 0 ? ZLPhysics3DSystem.LevelHeight : LowHeight);
         var xform = _xformQuery.Comp(uid);
+        if (!_fixturesQuery.TryComp(uid, out var fixtures) || !TryGetHeight(uid, xform, fixtures, out var height))
+            return;
 
         foreach (var fixture in fixtures.Fixtures.Values)
         {
@@ -389,9 +422,35 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
                     Quaternion.Concatenate(turn, Turn(xform.LocalRotation))),
                 new ZLStaticPiece { Owner = uid, Layer = fixture.CollisionLayer, Mask = fixture.CollisionMask }));
 
-            chunk.Entities[uid] = height;
+            chunk.Entities[uid] = (tile, height);
             _owners[uid] = chunk;
         }
+    }
+
+    private bool TryGetHeight(EntityUid uid, TransformComponent xform, FixturesComponent fixtures, out float height)
+    {
+        height = 0f;
+
+        // Stairs and ramps are the z-levels' own ground.
+        if (TerminatingOrDeleted(uid)
+            || !xform.Anchored
+            || !_physicsQuery.TryComp(uid, out var physics)
+            || !physics.CanCollide
+            || physics.BodyType != BodyType.Static
+            || _highGroundQuery.HasComp(uid)
+            || _bodyQuery.HasComp(uid))
+            return false;
+
+        var layers = 0;
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Hard)
+                layers |= fixture.CollisionLayer;
+        }
+
+        height = _colliderQuery.CompOrNull(uid)?.Height
+                 ?? ((layers & TallLayers) != 0 ? ZLPhysics3DSystem.LevelHeight : LowHeight);
+        return true;
     }
 
     /// <summary>A flat shape stood up from the floor, with where its middle is and how BEPU's version has to be turned.</summary>
@@ -448,8 +507,8 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
     }
 
     /// <remarks>
-    /// BEPU multiplies the two sides' materials, so the body alone says how it bounces. There is no friction: the game's own
-    /// floor friction is already in a body's velocity.
+    /// No friction: the game's own floor friction is already in a body's velocity. No bounce either: the controller works
+    /// that out.
     /// </remarks>
     private static CompoundChildData Piece(ConvexShape shape, RigidTransform place, ZLStaticPiece piece)
     {
@@ -457,9 +516,11 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         {
             Entry = new CompoundShapeEntry(shape, place),
             Tag = piece,
-            Material = new Material(0f, 0f, 1f),
+            Material = Smooth(),
         };
     }
+
+    private static Material Smooth() => new(0f, 0f, 0f);
 
     private static Quaternion Turn(Angle angle) => Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (float) angle.Theta);
 
@@ -498,9 +559,8 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
         // Where its collider is, and where it is now: a grid that splits changes the one before the other.
         if (_owners.TryGetValue(uid, out var chunk))
         {
-            chunk.Dirty = true;
             if (_gridQuery.TryComp(chunk.Grid, out var oldGrid))
-                NoteChange(chunk.Grid, oldGrid, uid);
+                Changed(chunk.Grid, oldGrid, chunk.Entities[uid].Tile);
         }
 
         if (!_xformQuery.TryComp(uid, out var xform)
@@ -510,12 +570,6 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
             return;
 
         Changed(gridUid, grid, _maps.LocalToTile(gridUid, grid, xform.Coordinates));
-    }
-
-    private void NoteChange(EntityUid gridUid, MapGridComponent grid, EntityUid uid)
-    {
-        if (_xformQuery.TryComp(uid, out var xform) && xform.GridUid == gridUid)
-            _changed.Add((gridUid, Box2.CenteredAround(xform.LocalPosition, grid.TileSizeVector * 3f)));
     }
 
     private void Changed(EntityUid gridUid, MapGridComponent grid, Vector2i tile)

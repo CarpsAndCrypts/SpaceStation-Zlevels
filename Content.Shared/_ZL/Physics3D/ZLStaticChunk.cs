@@ -22,13 +22,19 @@ public sealed class ZLStaticChunk
     /// <summary>BEPU puts a compound's origin at its centre. This is where that is on the grid.</summary>
     public BepuVector3 Centre;
 
-    /// <summary>The anchored entities that have a collider here, with their height in metres above their level's floor.</summary>
-    public readonly Dictionary<EntityUid, float> Entities = new();
+    /// <summary>The anchored entities that have a collider here, with their tile and their height in metres.</summary>
+    public readonly Dictionary<EntityUid, (Vector2i Tile, float Height)> Entities = new();
 
     public readonly HashSet<Vector2i> Floors = new();
 
     public bool Dirty = true;
     public TimeSpan LastNear;
+
+    /// <summary>The grid, or the ship whose decks move as one. Bodies riding on it see it standing still.</summary>
+    public EntityUid Frame;
+
+    /// <summary>The grid is not moving.</summary>
+    public bool Still;
 
     /// <summary>The grid's pose that <see cref="Entity"/> was last put at.</summary>
     public Vector2 GridPosition;

@@ -24,6 +24,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>Box2D's own step lands a body this close to where its velocity says. Further off, something moved it.</summary>
     private const float MovedAway = 0.25f;
 
+    /// <summary>What hits a wall slower than this does not bounce, in m/s.</summary>
+    private const float BounceSpeed = 1f;
+
     /// <summary>A body Box2D has put to sleep is not woken for less than this, in m/s and in metres.</summary>
     private const float Rest = 0.01f;
 
@@ -34,6 +37,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     [Dependency] private SharedTransformSystem _xforms = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
     [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
     [Dependency] private EntityQuery<JointComponent> _jointQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
@@ -212,6 +216,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
             world.Add(state.Entity);
 
         state.Parent = xform.ParentUid;
+        (state.Frame, state.FrameStill) = _geometry.GetFrame(xform.ParentUid);
         state.LoadedLocal = xform.LocalPosition;
         state.LoadedWorld = position;
         state.Wanted = physics.LinearVelocity;
@@ -325,7 +330,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 _bodies.SetLinearVelocity(uid, velocity, body: physics);
             }
 
-            state.Entity.LinearVelocity = new BepuMath.Vector3(velocity.X, velocity.Y, 0f);
+            state.Given = new BepuMath.Vector3(velocity.X, velocity.Y, 0f);
+            state.Entity.LinearVelocity = state.Given;
         }
 
         _worlds.Step(frameTime);
@@ -335,7 +341,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
             if (!state.Dynamic || TerminatingOrDeleted(uid) || !_physicsQuery.TryComp(uid, out var physics))
                 continue;
 
-            var velocity = new Vector2(state.Entity.LinearVelocity.X, state.Entity.LinearVelocity.Y);
+            var result = Rebound(uid, state);
+            var velocity = new Vector2(result.X, result.Y);
             var end = state.Entity.Position;
 
             // It keeps the place Box2D has it at, and starts again with a new BEPU body.
@@ -347,8 +354,8 @@ public sealed partial class ZLPhysics3DController : VirtualController
                 continue;
             }
 
-            // Against anything BEPU does not have yet, Box2D's result stands.
-            if (TouchesHard(uid, outsidersOnly: true))
+            // Against anything BEPU does not have, a player say, Box2D's result stands.
+            if (TouchesHard(uid, state, outsidersOnly: true))
                 continue;
 
             if (!TryGetCarriedPosition(uid, state, physics, frameTime, out var carried))
@@ -361,6 +368,45 @@ public sealed partial class ZLPhysics3DController : VirtualController
             _xforms.SetWorldPosition(uid, carried + moved);
             _bodies.SetLinearVelocity(uid, velocity, body: physics);
         }
+    }
+
+    /// <summary>
+    /// A body's velocity after what it hit of the level itself. BEPU parts things that overlap by giving them speed, which
+    /// would stay on the body, and lets one that it stops just short of a wall lose its bounce. So the speed away from each
+    /// wall is worked out here, from the speed the body came with.
+    /// </summary>
+    private BepuMath.Vector3 Rebound(EntityUid uid, ZLBody3DState state)
+    {
+        var velocity = state.Entity.LinearVelocity;
+        var own = state.Entity.CollisionInformation;
+        var restitution = _bodyQuery.CompOrNull(uid)?.Restitution ?? 0f;
+
+        foreach (var pair in own.Pairs)
+        {
+            if ((pair.CollidableA == own ? pair.CollidableB : pair.CollidableA)?.Tag is not ZLStaticChunk)
+                continue;
+
+            foreach (var info in pair.Contacts)
+            {
+                if (info.NormalImpulse == 0f)
+                    continue;
+
+                // BEPU's normals point at the second of the pair, so this one is away from the wall.
+                var normal = info.Pair.EntityA == state.Entity ? -info.Contact.Normal : info.Contact.Normal;
+
+                var before = BepuMath.Vector3.Dot(state.Given, normal);
+                var after = BepuMath.Vector3.Dot(velocity, normal);
+                var bounce = before < -BounceSpeed ? -before * restitution : 0f;
+
+                var wanted = MathF.Min(after, MathF.Max(bounce, before));
+                if (bounce > 0f)
+                    wanted = MathF.Max(wanted, bounce);
+
+                velocity += normal * (wanted - after);
+            }
+        }
+
+        return velocity;
     }
 
     /// <summary>
@@ -397,7 +443,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     private Vector2 GetVelocity(EntityUid uid, ZLBody3DState state, PhysicsComponent physics, float frameTime)
     {
         // Box2D stops a body when it puts it to sleep.
-        if (!physics.Awake || state.NewContact || !TouchesHard(uid, outsidersOnly: false))
+        if (!physics.Awake || state.NewContact || !TouchesHard(uid, state, outsidersOnly: false))
             return physics.LinearVelocity;
 
         if (physics.BodyType != BodyType.Dynamic)
@@ -408,7 +454,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
     private static bool IsFinite(Vector2 vector) => float.IsFinite(vector.X) && float.IsFinite(vector.Y);
 
-    private bool TouchesHard(EntityUid uid, bool outsidersOnly)
+    private bool TouchesHard(EntityUid uid, ZLBody3DState state, bool outsidersOnly)
     {
         var contacts = _bodies.GetContacts(uid);
 
@@ -416,7 +462,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
         {
             if (contact.IsTouching
                 && contact.FixtureA?.Hard == true && contact.FixtureB?.Hard == true
-                && (!outsidersOnly || !_worlds.IsSimulated(contact.EntityA == uid ? contact.EntityB : contact.EntityA)))
+                && (!outsidersOnly || !_worlds.Holds(state, contact.EntityA == uid ? contact.EntityB : contact.EntityA)))
                 return true;
         }
 
