@@ -162,6 +162,34 @@ public sealed class ZLDropShadowTest : ZLPhysics3DLevelsTest
         Assert.That(await ShadowsOf(0, 0.5f), Is.Empty);
     }
 
+    /// <summary>Run by hand, in Release: <c>dotnet test -c Release --filter MeasureShadows</c>.</summary>
+    [Test]
+    [Explicit]
+    public async Task MeasureShadows()
+    {
+        await StartWithViewer();
+        await Server.WaitPost(() =>
+        {
+            for (var i = 0; i < 200; i++)
+            {
+                Spawn("ZLPhysics3DTestCrate", 0, i % 16 - 5, i / 16 % 11 - 5, 0.1f + i / 16 / 11 * 0.45f);
+            }
+        });
+        await RunTicksSync(30);
+        await Shadows();
+        await Client.WaitPost(() =>
+        {
+            var system = CEntMan.System<ZLDropShadowSystem>();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (var i = 0; i < 1000; i++)
+            {
+                system.FrameUpdate(0f);
+            }
+
+            TestContext.Out.WriteLine($"MEASURED {system.Shadows.Count} shadows: {watch.Elapsed.TotalMilliseconds / 1000:F3} ms a frame");
+        });
+    }
+
     [Test]
     public async Task WhatIsHiddenIsNotGivenAway()
     {

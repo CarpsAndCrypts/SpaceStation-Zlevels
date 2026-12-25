@@ -39,3 +39,16 @@
   - type: ZLPhysicsBody3D
     mass: 20
     restitution: 0.8
+
+# To steer: spawn it, and as an admin choose "Control Mob" on it.
+- type: entity
+  parent: [ BaseControllable, ZLPhysics3DTestCrate ]
+  id: ZLPhysics3DTestRunner
+  name: 3D physics test runner
+  description: A round crate with a will of its own, for trying out the 3D physics from the inside.
+  components:
+  - type: Physics
+    bodyType: KinematicController
+  - type: InputMover
+  - type: MobMover
+  - type: MovementSpeedModifier

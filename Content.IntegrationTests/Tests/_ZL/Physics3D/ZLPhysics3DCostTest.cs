@@ -126,6 +126,7 @@ public sealed class ZLPhysics3DCostTest : GameTest
             await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, on);
             await RunTicksSync(150);
             var times = new List<double>();
+            var worst = (Time: 0.0, Tick: 0, Collections: "");
 
             for (var tick = 0; tick < 300; tick++)
             {
@@ -138,14 +139,17 @@ public sealed class ZLPhysics3DCostTest : GameTest
                     }
                 });
 
+                var (gen0, gen1, gen2) = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
                 var watch = Stopwatch.StartNew();
                 await Server.WaitRunTicks(1);
                 times.Add(watch.Elapsed.TotalMilliseconds);
+                if (times[^1] > worst.Time)
+                    worst = (times[^1], tick, $"{GC.CollectionCount(0) - gen0}/{GC.CollectionCount(1) - gen1}/{GC.CollectionCount(2) - gen2}");
             }
 
             times.Sort();
             TestContext.Out.WriteLine(
-                $"MEASURED 3D {(on ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2}");
+                $"MEASURED 3D {(on ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2} at tick {worst.Tick} with {worst.Collections} collections");
         }
     }
 }

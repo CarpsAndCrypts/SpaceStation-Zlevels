@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Shared.ZL;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Physics3D;
+using Robust.Client.Input;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
@@ -319,6 +324,84 @@ public sealed class ZLPhysics3DPredictionTest : ZLPhysics3DLevelsTest
 
         await Client.WaitAssertion(() =>
             Assert.That(ClientWorlds.SimulatedBottom(OnClient(crate)), Is.InRange(1f, 2f)));
+    }
+
+    [TestCase(1)]
+    [TestCase(6)]
+    public async Task TheRunnerCanBeSteered(int lead)
+    {
+        var player = await Start(lead, "ZLPhysics3DTestRunner");
+        var client = OnClient(player);
+        var start = Vector3.Zero;
+        await Server.WaitPost(() => start = ServerPosition(player));
+
+        await Client.WaitPost(() => Hold(client, BoundKeyState.Down));
+        await RunTicksSync(4);
+        await Server.WaitPost(() => start = ServerPosition(player));
+        await Client.WaitAssertion(() =>
+            Assert.That(ClientPosition(client).X - start.X, Is.GreaterThan(0.05f), "It does not wait for the server."));
+        var seen = await Watch(player, 30);
+        await Client.WaitPost(() => Hold(client, BoundKeyState.Up));
+        seen.AddRange(await Watch(player, 40));
+
+        await AssertAgree(player);
+        await Server.WaitAssertion(() => Assert.That(ServerPosition(player).X - start.X, Is.GreaterThan(1f)));
+        Assert.That(LargestStep(seen, p => p.X, -1f), Is.LessThan(0.01f), "It is never pulled back.");
+    }
+
+    /// <summary>Run by hand, in Release: <c>dotnet test -c Release --filter MeasureAClient</c>.</summary>
+    [Test]
+    [Explicit]
+    public async Task MeasureAClient()
+    {
+        var player = await Start(6, "ZLPhysics3DTestRunner");
+        var client = OnClient(player);
+        var random = new Random(1);
+        await Server.WaitPost(() =>
+        {
+            for (var i = 0; i < 200; i++)
+            {
+                Spawn("ZLPhysics3DTestCrate", 0, random.Next(-5, 11), random.Next(-5, 6));
+            }
+        });
+
+        for (var round = 0; round < 4; round++)
+        {
+            await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, round % 2 == 1);
+            await RunTicksSync(300);
+            var times = new List<double>();
+            for (var tick = 0; tick < 300; tick++)
+            {
+                if (tick % 30 == 0)
+                {
+                    var state = tick % 60 == 0 ? BoundKeyState.Down : BoundKeyState.Up;
+                    await Client.WaitPost(() => Hold(client, state));
+                }
+
+                await Server.WaitRunTicks(1);
+                var watch = Stopwatch.StartNew();
+                await Client.WaitRunTicks(1);
+                times.Add(watch.Elapsed.TotalMilliseconds);
+            }
+
+            times.Sort();
+            TestContext.Out.WriteLine(
+                $"MEASURED client 3D {(round % 2 == 1 ? "on " : "off")} average {times.Average():F2} ms, median {times[150]:F2}, 99% {times[296]:F2}, worst {times[^1]:F2}");
+        }
+    }
+
+    private void Hold(EntityUid client, BoundKeyState state)
+    {
+        var function = EngineKeyFunctions.MoveRight;
+        var message = new ClientFullInputCmdMessage(
+            Client.Timing.CurTick,
+            Client.Timing.TickFraction,
+            Client.ResolveDependency<IInputManager>().NetworkBindMap.KeyFunctionID(function))
+        {
+            State = state,
+            Coordinates = CEntMan.GetComponent<TransformComponent>(client).Coordinates,
+        };
+        CEntMan.System<Robust.Client.GameObjects.InputSystem>().HandleInputCommand(Client.Session, function, message);
     }
 
     [Test]
