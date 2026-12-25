@@ -1,4 +1,4 @@
-# For trying the 3D physics out by hand: with zl.physics3d on, BEPU moves these.
+# For trying the 3D physics out by hand: unless zl.physics3d is off, BEPU moves these.
 # Looks like a crate, but is a round object that can be picked up and thrown.
 - type: entity
   id: ZLPhysics3DTestCrate

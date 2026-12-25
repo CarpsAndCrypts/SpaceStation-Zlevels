@@ -128,7 +128,7 @@ stack.
 When the physics round passes in the fork it is ported to the module in one go.
 
 ## Calls made by the writer (change any)
-- A `zl.physics3d` cvar, off by default until Phase 4 passes. When on it covers stack maps and ordinary maps.
+- A `zl.physics3d` cvar, on by default since Phase 3 (the owner's choice, 25 December 2026). When on it covers stack maps and ordinary maps.
 - In the module it is a separate install option, off by default; without it BEPU is not copied or compiled.
 - Resting items are not BEPU bodies until something disturbs them.
 - Budget: BEPU takes at most 5 ms of a server tick with 10 players on a station.

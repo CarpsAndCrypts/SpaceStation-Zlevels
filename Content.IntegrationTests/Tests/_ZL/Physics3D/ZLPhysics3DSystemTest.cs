@@ -30,12 +30,12 @@ public sealed class ZLPhysics3DSystemTest : GameTest
     }
 
     [Test]
-    public async Task TheCvarIsOffByDefault()
+    public async Task TheCvarIsOnByDefault()
     {
         await Server.WaitAssertion(() =>
         {
             var cfg = Server.ResolveDependency<IConfigurationManager>();
-            Assert.That(cfg.GetCVar(ZLCVars.Physics3DEnabled), Is.False);
+            Assert.That(cfg.GetCVar(ZLCVars.Physics3DEnabled), Is.True);
         });
     }
 }
