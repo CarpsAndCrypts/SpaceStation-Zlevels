@@ -34,6 +34,8 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
     [Dependency] private EntityQuery<StandingStateComponent> _standingQuery = default!;
     [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
     [Dependency] private EntityQuery<ZLThrowArcComponent> _arcQuery = default!;
+    [Dependency] private EntityQuery<ZLShotHeightComponent> _shotQuery = default!;
+    [Dependency] private ZLShotHeightSystem _shots = default!;
 
     public bool Enabled { get; private set; }
 
@@ -237,11 +239,11 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
         if (!TryGetHeights(a, out var bottom, out var top) || !TryGetHeights(b, out var otherBottom, out var otherTop))
             return true;
 
-        // Bodies are low so that people can stand on things, but an arc is not to pass over the head they are drawn with.
-        if (_arcQuery.HasComp(a))
+        // Bodies are low so that people can stand on things, but nothing thrown or shot is to pass over the head they are drawn with.
+        if (_arcQuery.HasComp(a) || _shotQuery.HasComp(a))
             otherTop = MathF.Max(otherTop, otherBottom + LookHeightOf(b));
 
-        if (_arcQuery.HasComp(b))
+        if (_arcQuery.HasComp(b) || _shotQuery.HasComp(b))
             top = MathF.Max(top, bottom + LookHeightOf(a));
 
         return HeightsOverlap(bottom, top - bottom, otherBottom, otherTop - otherBottom);
@@ -256,9 +258,16 @@ public sealed partial class ZLPhysics3DSystem : EntitySystem
             : 0f;
     }
 
-    /// <summary>The bottom and top of a 3D body or an anchored thing, in metres above the floor of depth 0.</summary>
+    /// <summary>The bottom and top of a 3D body, a shot or an anchored thing, in metres above the floor of depth 0.</summary>
     public bool TryGetHeights(EntityUid uid, out float bottom, out float top)
     {
+        if (_shotQuery.TryComp(uid, out var shot))
+        {
+            bottom = _shots.HeightAt((uid, shot));
+            top = bottom + ZLShotHeightSystem.Height;
+            return true;
+        }
+
         // What is bolted down is part of the level, whatever it is once loose.
         if (!_bodyQuery.TryComp(uid, out var body) || Transform(uid).Anchored)
             return _geometry.TryGetSolidHeights(uid, out bottom, out top);
