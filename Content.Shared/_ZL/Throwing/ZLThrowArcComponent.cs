@@ -13,4 +13,11 @@ public sealed partial class ZLThrowArcComponent : Component
     /// <summary>The throw is over and it was not on the floor yet: it falls as anything does, and has still to land.</summary>
     [DataField, AutoNetworkedField]
     public bool Falling;
+
+    /// <summary>Whose doing the landing is. Only the server knows, which keeps the logs.</summary>
+    [ViewVariables]
+    public EntityUid? Thrower;
+
+    [DataField, AutoNetworkedField]
+    public bool PlayLandSound = true;
 }

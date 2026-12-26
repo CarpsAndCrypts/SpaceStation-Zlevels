@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Server.ZL.Core;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Throwing;
@@ -252,6 +253,9 @@ public sealed class ZLPhysics3DBridgeTest : GameTest
 
         await Server.WaitPost(() =>
         {
+            // Only a level has heights.
+            var levels = SEntMan.System<ZLZLevelsSystem>();
+            Assert.That(levels.TryAddMapsIntoNetwork(levels.CreateMapNetwork(), new Dictionary<EntityUid, int> { [TestMap!.MapUid] = 0 }));
             post = Spawn("ZLTestWallBody3D", 2f);
             mover = Spawn("ZLTestBody3D", 0f);
             SEntMan.GetComponent<ZLZPhysicsComponent>(mover).LocalPosition = 0.8f;

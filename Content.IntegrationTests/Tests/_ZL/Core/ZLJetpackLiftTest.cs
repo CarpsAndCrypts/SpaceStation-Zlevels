@@ -12,6 +12,7 @@ using Content.Shared.Input;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Stunnable;
+using Content.Shared.ZL;
 using Content.Shared.ZL.Core;
 using Content.Shared.ZL.Movement;
 using Robust.Shared.GameObjects;
@@ -215,6 +216,25 @@ public sealed class ZLJetpackLiftTest : ZLPeopleTest
         var heights = await Follow(player, 30);
         await Hold(player, ContentKeyFunctions.ZLUp, BoundKeyState.Up);
         Assert.That(heights, Is.All.EqualTo(0f).Within(0.001f));
+    }
+
+    /// <summary>The owner may switch 3D physics in the middle of a round.</summary>
+    [Test]
+    public async Task Switching3DOffAndOnIsHeeded()
+    {
+        var player = await Fly();
+        await Hold(player, ContentKeyFunctions.ZLUp);
+        await RunTicksSync(15);
+        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, false);
+        await RunTicksSync(3);
+        var heights = await Follow(player, 20);
+        Assert.That(heights.Max() - heights.Min(), Is.LessThan(0.001f));
+
+        await OverrideCVar(Side.Server, ZLCVars.Physics3DEnabled, true);
+        await RunTicksSync(3);
+        heights = await Follow(player, 15);
+        await Hold(player, ContentKeyFunctions.ZLUp, BoundKeyState.Up);
+        Assert.That(heights[^1] - heights[0], Is.GreaterThan(0.2f));
     }
 
     [Test]

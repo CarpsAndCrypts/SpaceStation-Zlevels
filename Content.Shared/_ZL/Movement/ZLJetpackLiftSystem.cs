@@ -33,6 +33,8 @@ public sealed partial class ZLJetpackLiftSystem : EntitySystem
     [Dependency] private EntityQuery<ZLVerticalInputComponent> _inputQuery = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
 
+    private bool _wasEnabled;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -43,6 +45,23 @@ public sealed partial class ZLJetpackLiftSystem : EntitySystem
             .Bind(ContentKeyFunctions.ZLDown,
                 InputCmdHandler.FromDelegate(s => SetHeld(s, false, true), s => SetHeld(s, false, false), handle: false))
             .Register<ZLJetpackLiftSystem>();
+    }
+
+    /// <summary>What holds up whoever has a jetpack on now depends on 3D physics, which can be switched at any time.</summary>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_wasEnabled == _physics3D.Enabled)
+            return;
+
+        _wasEnabled = _physics3D.Enabled;
+        var query = EntityQueryEnumerator<JetpackUserComponent, ZLZPhysicsComponent>();
+        while (query.MoveNext(out var uid, out _, out var height))
+        {
+            _levels.SetZVelocity((uid, height), 0f);
+            _levels.RefreshVelocityRaiseEvent(uid);
+            Refresh(uid);
+        }
     }
 
     public override void Shutdown()

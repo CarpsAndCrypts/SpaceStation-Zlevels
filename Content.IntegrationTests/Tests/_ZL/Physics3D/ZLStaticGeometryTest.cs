@@ -87,6 +87,18 @@ public sealed class ZLStaticGeometryTest : GameTest
         return (bottom, top);
     }
 
+    /// <summary>So that a portal, say, is met by what flies over it too.</summary>
+    [Test]
+    public async Task WhatKeepsNothingOutHasNoHeight()
+    {
+        await Start();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Geometry.TryGetSolidHeights(Spawn("Table", 5), out _, out _));
+            Assert.That(Geometry.TryGetSolidHeights(Spawn("FloorLavaEntity", 3), out _, out _), Is.False);
+        });
+    }
+
     [Test]
     public async Task AWallIsFullHeightAndATableIsNot()
     {

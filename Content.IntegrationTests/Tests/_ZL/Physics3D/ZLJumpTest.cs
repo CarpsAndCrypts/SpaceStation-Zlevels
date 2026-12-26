@@ -11,6 +11,7 @@ using Content.Shared.Input;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.StepTrigger.Components;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Stunnable;
 using Content.Shared.ZL;
@@ -20,7 +21,10 @@ using Content.Shared.ZL.Movement;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 
 namespace Content.IntegrationTests.Tests.ZL.Physics3D;
 
@@ -343,6 +347,68 @@ public sealed class ZLJumpTest : ZLPeopleTest
         await Hold(player, EngineKeyFunctions.MoveRight, BoundKeyState.Up);
         await RunTicksSync(5);
         Assert.That(slipped);
+    }
+
+    /// <summary>What lies flat on the floor is met on landing, and not on the way over.</summary>
+    [TestCase("FloorLavaEntity")]
+    [TestCase("FloorChasmEntity")]
+    [TestCase("LandMineModular")]
+    public async Task LandingOnATrapSetsItOff(string id)
+    {
+        var player = await Start(1);
+        EntityUid trap = default;
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Jumps.TryJump(player));
+        });
+        await RunTicksSync(4);
+        await Server.WaitPost(() => trap = Spawn(id, 0, 0, 0));
+        for (var tick = 0; tick < 9; tick++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitAssertion(() =>
+            {
+                Assert.That(Z(player).LocalPosition, Is.GreaterThan(0f));
+                Assert.That(SEntMan.GetComponent<StepTriggerComponent>(trap).CurrentlySteppedOn, Is.Empty);
+            });
+        }
+
+        var steppedOn = false;
+        for (var tick = 0; tick < 25 && !steppedOn; tick++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() => steppedOn = !SEntMan.TryGetComponent(trap, out StepTriggerComponent step) || step.CurrentlySteppedOn.Count > 0);
+        }
+
+        Assert.That(steppedOn);
+    }
+
+    /// <summary>The far side of a jump by shuttle is not a level, and neither is what lies between.</summary>
+    [Test]
+    public async Task WhoIsInTheAirWhenTheirShipLeavesTheLevelsComesDown()
+    {
+        var player = await Start(6);
+        await Server.WaitAssertion(() => Assert.That(Jumps.TryJump(player)));
+        await RunTicksSync(8);
+        await Server.WaitPost(() =>
+        {
+            Assert.That(Z(player).LocalPosition, Is.GreaterThan(0.3f));
+            var map = Maps.CreateMap();
+            Transforms.SetCoordinates(Decks[0].Grid.Owner, new EntityCoordinates(map, Vector2.Zero));
+        });
+        await RunTicksSync(5);
+        var before = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Z(player).LocalPosition, Is.Zero);
+            Assert.That(Z(player).Velocity, Is.Zero);
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(player).BodyStatus, Is.EqualTo(BodyStatus.OnGround));
+            before = X(player);
+        });
+        await Walk(player, EngineKeyFunctions.MoveRight, 20);
+        await Server.WaitAssertion(() => Assert.That(X(player), Is.GreaterThan(before + 1f), "They can walk."));
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.GetComponent<ZLZPhysicsComponent>(OnClient(player)).LocalPosition, Is.Zero));
     }
 
     [Test]

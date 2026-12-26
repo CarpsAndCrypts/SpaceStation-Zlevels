@@ -86,6 +86,8 @@ public sealed partial class ZLThrowArcSystem : EntitySystem
         var speed = 2f * (rise + MathF.Sqrt(rise * (rise + drop))) / time;
         var arc = AddComp<ZLThrowArcComponent>(ent);
         arc.Gravity = speed * speed / (2f * rise);
+        arc.Thrower = thrown.Thrower;
+        arc.PlayLandSound = thrown.PlayLandSound;
         Dirty(ent, arc);
 
         ent.Comp.Disabled = false;

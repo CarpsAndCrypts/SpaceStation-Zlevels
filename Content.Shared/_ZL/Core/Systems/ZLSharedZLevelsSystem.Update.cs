@@ -7,11 +7,13 @@ using Content.Shared.Throwing;
 using Content.Shared.ZL.Throwing;
 using Content.Shared.ZL.Physics3D;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
 
 namespace Content.Shared.ZL.Core;
 
 public abstract partial class ZLSharedZLevelsSystem
 {
+    [Dependency] private SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private ZLPhysics3DSystem _physics3D = default!;
     [Dependency] private EntityQuery<ZLThrowArcComponent> _arcQuery = default!;
     [Dependency] private EntityQuery<JetpackUserComponent> _jetpackUserQuery = default!;
@@ -56,6 +58,9 @@ public abstract partial class ZLSharedZLevelsSystem
 
             if (!_zMapQuery.HasComp(xform.MapUid) || !IsLoose(xform))
             {
+                if (IsLoose(xform))
+                    SetDown((uid, zPhysicsComponent, physics), !prediction || _timing.IsFirstTimePredicted);
+
                 SleepBody(uid);
                 continue;
             }
@@ -65,6 +70,52 @@ public abstract partial class ZLSharedZLevelsSystem
         }
 
         _stepScratch.Clear();
+    }
+
+    /// <summary>
+    /// SpaceStation-Zlevels: a shuttle can leave the levels, for the space between two stations say, with somebody aboard in
+    /// the air. There are no heights there and nothing would bring them down, and in the air nobody can walk.
+    /// </summary>
+    private void SetDown(Entity<ZLZPhysicsComponent, PhysicsComponent> ent, bool raise)
+    {
+        _arcQuery.TryComp(ent, out var arc);
+        if (ent.Comp1.Disabled || ent.Comp1.LocalPosition == 0f && ent.Comp1.Velocity == 0f && arc == null)
+            return;
+
+        ResetZState((ent, ent.Comp1));
+
+        var thrown = HasComp<ThrownItemComponent>(ent);
+        if (arc != null)
+        {
+            // Stock lands what is still being thrown.
+            thrown = !arc.Falling;
+            var land = new LandEvent(arc.Thrower, arc.PlayLandSound);
+            RemComp(ent, arc);
+            RefreshVelocityRaiseEvent(ent.Owner);
+            if (raise && !thrown)
+                RaiseLocalEvent(ent, ref land);
+        }
+
+        if (ent.Comp1.VelocityGravity && !thrown && !TerminatingOrDeleted(ent))
+            SetBodyStatus((ent, ent.Comp1, ent.Comp2), BodyStatus.OnGround, raise);
+    }
+
+    private void SetBodyStatus(Entity<ZLZPhysicsComponent, PhysicsComponent> ent, BodyStatus status, bool raise)
+    {
+        if (ent.Comp2.BodyStatus == status)
+            return;
+
+        _physicsSystem.SetBodyStatus(ent, ent.Comp2, status);
+        if (!raise)
+            return;
+
+        // What lies on the floor there, lava or a puddle, was touched in the air already, which did not count. As stock does
+        // for what is thrown.
+        if (status == BodyStatus.OnGround)
+            _broadphase.RegenerateContacts((ent, ent.Comp2));
+
+        var statusEv = new ZLZBodyStatusChangedEvent(status);
+        RaiseLocalEvent(ent, ref statusEv);
     }
 
     /// <summary>
@@ -148,7 +199,7 @@ public abstract partial class ZLSharedZLevelsSystem
 
                     if (hard || arc != null)
                     {
-                        var land = new LandEvent(null, true);
+                        var land = new LandEvent(arc?.Thrower, arc?.PlayLandSound ?? true);
                         RaiseLocalEvent(entity, ref land);
                     }
                 }
@@ -210,15 +261,7 @@ public abstract partial class ZLSharedZLevelsSystem
         if (zPhysicsComponent.VelocityGravity && !flying)
         {
             var targetStatus = distanceToGround > AirborneHeightThreshold ? BodyStatus.InAir : BodyStatus.OnGround;
-            if (entity.Comp2.BodyStatus != targetStatus)
-            {
-                _physicsSystem.SetBodyStatus(entity, entity.Comp2, targetStatus);
-                if (raise)
-                {
-                    var statusEv = new ZLZBodyStatusChangedEvent(targetStatus);
-                    RaiseLocalEvent(entity, ref statusEv);
-                }
-            }
+            SetBodyStatus(entity, targetStatus, raise);
         }
 
         SleepUpdate((entity, entity.Comp1), frameTime, raise, vertical.Supported);

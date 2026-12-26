@@ -450,11 +450,19 @@ public sealed partial class ZLStaticGeometrySystem : EntitySystem
             return false;
 
         var layers = 0;
+        var hard = false;
         foreach (var fixture in fixtures.Fixtures.Values)
         {
-            if (fixture.Hard)
-                layers |= fixture.CollisionLayer;
+            if (!fixture.Hard)
+                continue;
+
+            hard = true;
+            layers |= fixture.CollisionLayer;
         }
+
+        // A portal, a puddle or lava keeps nothing out, and is met at any height.
+        if (!hard)
+            return false;
 
         height = _colliderQuery.CompOrNull(uid)?.Height
                  ?? ((layers & TallLayers) != 0 ? ZLPhysics3DSystem.LevelHeight : _bodyQuery.CompOrNull(uid)?.Height ?? LowHeight);

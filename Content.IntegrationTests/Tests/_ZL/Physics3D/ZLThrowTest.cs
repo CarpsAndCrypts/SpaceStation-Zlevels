@@ -97,6 +97,59 @@ public sealed class ZLThrowTest : ZLPhysics3DLevelsTest
         Assert.That((int) ends[1].Ticks - (int) ends[0].Ticks, Is.InRange(-2, 2));
     }
 
+    /// <summary>Who is told of it, for the logs, also when it comes down off something they stand on.</summary>
+    [TestCase(0f)]
+    [TestCase(0.4f)]
+    public async Task WhatLandsKnowsWhoThrewIt(float height)
+    {
+        await Start();
+        EntityUid thrower = default, item = default;
+        await Server.WaitPost(() =>
+        {
+            if (height > 0f)
+                Spawn("Table", 0, -4, 0);
+
+            (thrower, item) = Throw(-4, 5f, height: height);
+        });
+        await RunTicksSync(90);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Z(item).LocalPosition, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(Record(item).Users, Is.EqualTo(new EntityUid?[] { thrower }));
+        });
+    }
+
+    /// <summary>In the hold of a ship that leaves the levels.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task WhatIsInTheAirWhenItsShipLeavesTheLevelsLands(bool throwIsOver)
+    {
+        await Start();
+        EntityUid item = default;
+        await Server.WaitPost(() =>
+        {
+            Spawn("Table", 0, -4, 0);
+            (_, item) = Throw(-4, 5f, height: 0.4f);
+        });
+        await RunTicksSync(5);
+        var falling = false;
+        for (var tick = 0; tick < 90 && throwIsOver && !falling; tick++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() => falling = SEntMan.TryGetComponent(item, out ZLThrowArcComponent arc) && arc.Falling);
+        }
+
+        Assert.That(falling, Is.EqualTo(throwIsOver));
+        await Server.WaitPost(() => Transforms.SetCoordinates(Decks[0].Grid.Owner, new EntityCoordinates(Maps.CreateMap(), Vector2.Zero)));
+        await RunTicksSync(60);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Z(item).LocalPosition, Is.Zero);
+            Assert.That(Record(item).Landings, Has.Count.EqualTo(1));
+            Assert.That(SEntMan.HasComponent<ZLThrowArcComponent>(item), Is.False);
+        });
+    }
+
     [TestCase(3)]
     [TestCase(10)]
     public async Task AThrowRisesNoMoreThanItShould(int distance)
@@ -409,6 +462,7 @@ public sealed partial class ZLTestThrowComponent : Component
     /// <summary>The tick of each landing, and how high it was then.</summary>
     public readonly List<uint> Landings = new();
     public readonly List<float> Heights = new();
+    public readonly List<EntityUid?> Users = new();
     public readonly List<EntityUid> Hits = new();
 }
 
@@ -426,6 +480,7 @@ public sealed partial class ZLTestThrowSystem : EntitySystem
     private void OnLand(Entity<ZLTestThrowComponent> ent, ref LandEvent args)
     {
         ent.Comp.Landings.Add(_timing.CurTick.Value);
+        ent.Comp.Users.Add(args.User);
         ent.Comp.Heights.Add(Comp<ZLZPhysicsComponent>(ent).LocalPosition);
     }
 

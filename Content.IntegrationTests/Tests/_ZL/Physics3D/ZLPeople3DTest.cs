@@ -8,6 +8,7 @@ using Content.Shared.Buckle;
 using Content.Shared.Climbing.Components;
 using Content.Shared.Climbing.Systems;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
 using Content.Shared.DragDrop;
 using Content.Shared.Movement.Pulling.Components;
@@ -163,6 +164,36 @@ public sealed class ZLPeople3DTest : ZLPeopleTest
         await Walk(player, EngineKeyFunctions.MoveRight, 45);
         await Server.WaitAssertion(() => Assert.That(X(player), Is.GreaterThan(4f)));
         await AssertAgree(player);
+    }
+
+    /// <summary>With its safety off. Not in its very middle, where stock shoves them no way at all.</summary>
+    [TestCase(false, 0.1f)]
+    [TestCase(false, 0.3f)]
+    [TestCase(true, 0.1f)]
+    [TestCase(true, 0.3f)]
+    public async Task ADoorClosesOnSomebodyAsInStock(bool lying, float off)
+    {
+        var ends = new List<(bool Inside, float Damage)>();
+        foreach (var on in new[] { false, true })
+        {
+            var player = await Start(1, on, x: 3);
+            EntityUid door = default;
+            await Server.WaitPost(() =>
+            {
+                Transforms.SetWorldPosition(player, new Vector2(3.5f + off, 0.5f));
+                door = Spawn("Airlock", 0, 3, 0);
+                SEntMan.System<SharedDoorSystem>().SetState(door, DoorState.Open);
+                SEntMan.System<SharedAirlockSystem>().SetSafety(SEntMan.GetComponent<AirlockComponent>(door), false);
+                if (lying)
+                    KnockDown(player, 60f);
+            });
+            await RunTicksSync(10);
+            await Server.WaitPost(() => SEntMan.System<SharedDoorSystem>().StartClosing(door));
+            await RunTicksSync(90);
+            await Server.WaitPost(() => ends.Add((MathF.Abs(X(player) - 3.5f) < 0.5f, Blunt(player))));
+        }
+
+        Assert.That(ends[1], Is.EqualTo(ends[0]));
     }
 
     [Test]
