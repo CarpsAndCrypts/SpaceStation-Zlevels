@@ -1,4 +1,5 @@
 using Content.Client.ZL.Core;
+using Content.Client.ZL.Shadows;
 using Content.IntegrationTests.Fixtures;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
@@ -85,6 +86,43 @@ public sealed class ZLHeightDrawingTest : ZLPhysics3DLevelsTest
         {
             Assert.That(CEntMan.HasComponent<ZLZVisualHeightComponent>(OnClient(crate)), Is.False);
             Assert.That(Sprite(crate).RenderOrder, Is.EqualTo(before));
+        });
+    }
+
+    /// <summary>The client predicted the height until then, and is only told of it from there on.</summary>
+    [Test]
+    public async Task WhoIsLeftInTheAirIsPutBackOnceDown()
+    {
+        await Start();
+        EntityUid player = default;
+        await Server.WaitPost(() =>
+        {
+            player = Spawn("MobHuman", 0, 0, 0);
+            Server.PlayerMan.SetAttachedEntity(Pair.Player!, player);
+        });
+        await RunUntilSynced();
+        await Frames();
+        var depth = 0;
+        await Client.WaitPost(() => depth = Sprite(player).DrawDepth);
+
+        await Server.WaitPost(() => Levels.SetZPosition(player, 0.9f));
+        await RunTicksSync(6);
+        await Frames(3);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Sprite(player).DrawDepth, Is.EqualTo((int) DrawDepth.OverMobs));
+            Assert.That(CEntMan.System<ZLDropShadowSystem>().Shadows, Has.Count.EqualTo(1));
+        });
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(Pair.Player!, Spawn("MobHuman", 0, -3, 0)));
+        await RunTicksSync(60);
+        await Frames();
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.HasComponent<ZLZVisualHeightComponent>(OnClient(player)), Is.False);
+            Assert.That(Sprite(player).DrawDepth, Is.EqualTo(depth));
+            Assert.That(Sprite(player).RenderOrder, Is.Zero);
+            Assert.That(CEntMan.System<ZLDropShadowSystem>().Shadows, Is.Empty);
         });
     }
 

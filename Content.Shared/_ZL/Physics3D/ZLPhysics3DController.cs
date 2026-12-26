@@ -72,6 +72,9 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>How far round what it predicts a client loads other bodies, in metres.</summary>
     private const float PredictedReach = 5f;
 
+    /// <summary>How far off it keeps one it has loaded, so that one at the edge is not made anew each tick.</summary>
+    private const float KeptReach = 6.5f;
+
     private readonly List<EntityUid> _gone = new();
     private readonly List<ZLBody3DState> _stepped = new();
     private readonly HashSet<EntityUid> _seen = new();
@@ -161,15 +164,16 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         _geometry.Maintain();
 
-        if (_worlds.Enabled)
-        {
-            if (prediction)
-                FindPredicted();
+        if (prediction && _worlds.Enabled)
+            FindPredicted();
 
+        // A client that predicts nothing has nothing to load.
+        if (_worlds.Enabled && !(prediction && _predicted.Count == 0))
+        {
             var query = EntityQueryEnumerator<ZLPhysicsBody3DComponent, PhysicsComponent, TransformComponent>();
             while (query.MoveNext(out var uid, out var body3D, out var physics, out var xform))
             {
-                if (!CanTake(uid, physics, xform) || prediction && !IsNearPredicted(uid, physics, xform))
+                if (prediction && !IsNearPredicted(uid, physics, xform) || !CanTake(uid, physics, xform))
                     continue;
 
                 if (_worlds.Bodies.TryGetValue(uid, out var known) && StaysAtRest((uid, body3D), known, physics, xform, prediction))
@@ -233,7 +237,7 @@ public sealed partial class ZLPhysics3DController : VirtualController
     /// <summary>Whether a client predicts a body or may have one that it predicts run into it. It draws the rest as sent.</summary>
     private bool IsNearPredicted(EntityUid uid, PhysicsComponent physics, TransformComponent xform)
     {
-        if (_predicted.Count == 0 || xform.MapUid is not { } map)
+        if (xform.MapUid is not { } map)
             return false;
 
         if (IsOurs(physics, true))
@@ -241,9 +245,10 @@ public sealed partial class ZLPhysics3DController : VirtualController
 
         var world = _worlds.WorldKey(map);
         var position = _worlds.GetPosition(uid);
+        var reach = _worlds.Bodies.ContainsKey(uid) ? KeptReach : PredictedReach;
         foreach (var (otherWorld, other) in _predicted)
         {
-            if (otherWorld == world && (other - position).LengthSquared() < PredictedReach * PredictedReach)
+            if (otherWorld == world && (other - position).LengthSquared() < reach * reach)
                 return true;
         }
 

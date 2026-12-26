@@ -313,6 +313,22 @@ public sealed class ZLPhysics3DPredictionTest : ZLPhysics3DLevelsTest
         await Client.WaitAssertion(() => Assert.That(ClientWorlds.BodyCount, Is.EqualTo(3)));
     }
 
+    /// <summary>Otherwise one at the edge would be made anew each time it swayed over it.</summary>
+    [Test]
+    public async Task AClientKeepsABodyLongerThanItTakesToLoadIt()
+    {
+        await Start(1);
+        EntityUid crate = default;
+        await Server.WaitPost(() => crate = Spawn("ZLTestBody3D", 0, 4, 0));
+
+        foreach (var (distance, count) in new[] { (4f, 2), (6f, 2), (7f, 1), (6f, 1), (4.8f, 2) })
+        {
+            await Server.WaitPost(() => Transforms.SetWorldPosition(crate, new Vector2(0.5f + distance, 0.5f)));
+            await RunTicksSync(5);
+            await Client.WaitAssertion(() => Assert.That(ClientWorlds.BodyCount, Is.EqualTo(count), $"At {distance} m."));
+        }
+    }
+
     [Test]
     public async Task AClientFollowsTheHeightOfABodyItDoesNotPredict()
     {
