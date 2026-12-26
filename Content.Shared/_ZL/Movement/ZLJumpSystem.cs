@@ -1,5 +1,6 @@
 using Content.Shared.ActionBlocker;
 using Content.Shared.Input;
+using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Standing;
 using Content.Shared.ZL.Core;
@@ -27,6 +28,7 @@ public sealed partial class ZLJumpSystem : EntitySystem
     [Dependency] private ZLSharedZLevelsSystem _levels = default!;
     [Dependency] private ZLZGravitySystem _gravity = default!;
     [Dependency] private EntityQuery<ZLPhysicsBody3DComponent> _bodyQuery = default!;
+    [Dependency] private EntityQuery<JetpackUserComponent> _jetpackUserQuery = default!;
     [Dependency] private EntityQuery<ZLZPhysicsComponent> _zPhysicsQuery = default!;
     [Dependency] private EntityQuery<ZLZMapComponent> _zMapQuery = default!;
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
@@ -74,6 +76,7 @@ public sealed partial class ZLJumpSystem : EntitySystem
         var xform = Transform(uid);
         return _physics3D.Enabled
                && _bodyQuery.HasComp(uid)
+               && !_jetpackUserQuery.HasComp(uid)
                && _zPhysicsQuery.TryComp(uid, out var height)
                && !height.Disabled
                && _zMapQuery.HasComp(xform.MapUid)

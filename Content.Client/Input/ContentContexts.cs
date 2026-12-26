@@ -117,6 +117,7 @@ namespace Content.Client.Input
             }
             human.AddFunction(ContentKeyFunctions.ToggleKnockdown);
             human.AddFunction(ContentKeyFunctions.ZLUp); // SpaceStation-Zlevels
+            human.AddFunction(ContentKeyFunctions.ZLDown); // SpaceStation-Zlevels
             human.AddFunction(ContentKeyFunctions.OpenEmotesMenu);
 
             var ghost = contexts.New("ghost", "human");

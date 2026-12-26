@@ -289,7 +289,7 @@ public abstract partial class ZLSharedZLevelsSystem
                 if (floor == 0)
                     continue;
 
-                return GravityReaches(checkingMap, worldPos) ? -floor : -(floor - 1);
+                return GravityReaches(checkingMap, worldPos) || Steers(target) ? -floor : -(floor - 1);
             }
 
             var gridTile = _map.WorldToTile(gridUid, grid, worldPos);
@@ -317,7 +317,7 @@ public abstract partial class ZLSharedZLevelsSystem
             // Lower-level ground only catches an automatic fall when its grid has gravity. A sticky ramp or a
             // railed stairwell remains a deliberate way between levels when that grid is weightless.
             if (floor != 0 && !_gravity.EntityGridOrMapHaveGravity(gridUid) &&
-                !target.Comp.InStairwell && !bestSticky)
+                !target.Comp.InStairwell && !bestSticky && !Steers(target))
                 return -(floor - 1);
 
             if (best is { } ground)
@@ -350,7 +350,18 @@ public abstract partial class ZLSharedZLevelsSystem
 
     private bool CanAutomaticallyDescend(Entity<ZLZPhysicsComponent> ent)
     {
-        return ent.Comp.InStairwell || ent.Comp.CachedStickyGround || HasGravityBelow(ent);
+        return ent.Comp.InStairwell || ent.Comp.CachedStickyGround || HasGravityBelow(ent) || Steers(ent);
+    }
+
+    /// <summary>
+    /// SpaceStation-Zlevels: whether somebody has a jetpack on, which takes them up and down by themselves. Where nothing pulls
+    /// at anybody else, the level they are on does not hold them.
+    /// </summary>
+    private bool Steers(EntityUid uid)
+    {
+        return _physics3D.Enabled
+               && _jetpackUserQuery.TryComp(uid, out var user)
+               && user.LifeStage < ComponentLifeStage.Stopping;
     }
 
     /// <summary>The height of a piece of high ground (stairs, a ramp) at a point inside its tile, 0 to 1 each way.</summary>

@@ -2,6 +2,7 @@
 // with permission from eshhhed. CrystallEdge sublicenses it under the MIT License.
 // CarpFinder and SpaceStation-Zlevels changes (birdie412): names and namespaces, and whatever each file's comments say.
 
+using Content.Shared.Movement.Components;
 using Content.Shared.Throwing;
 using Content.Shared.ZL.Throwing;
 using Content.Shared.ZL.Physics3D;
@@ -13,6 +14,7 @@ public abstract partial class ZLSharedZLevelsSystem
 {
     [Dependency] private ZLPhysics3DSystem _physics3D = default!;
     [Dependency] private EntityQuery<ZLThrowArcComponent> _arcQuery = default!;
+    [Dependency] private EntityQuery<JetpackUserComponent> _jetpackUserQuery = default!;
 
     /// <summary>The awake bodies of one step. Holds nothing between steps.</summary>
     private readonly List<EntityUid> _stepScratch = new();

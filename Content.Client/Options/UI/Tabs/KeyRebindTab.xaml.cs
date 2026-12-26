@@ -172,6 +172,7 @@ namespace Content.Client.Options.UI.Tabs
             InitToggleWalk();
             AddButton(ContentKeyFunctions.ToggleKnockdown);
             AddButton(ContentKeyFunctions.ZLUp); // SpaceStation-Zlevels
+            AddButton(ContentKeyFunctions.ZLDown); // SpaceStation-Zlevels
 
             AddHeader("ui-options-header-camera");
             AddButton(EngineKeyFunctions.CameraRotateLeft);
